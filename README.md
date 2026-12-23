@@ -69,7 +69,7 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 
 ## Before you go live
 
-- Cards and replies are files in `./data`. On serverless hosts set the two Upstash variables instead.
+- Cards and replies are files in `./data`. On serverless hosts connect Upstash Redis instead (on Vercel: Storage tab). Without it, a Vercel site refuses to save cards rather than lose them.
 - There are no accounts. The key to edit a card or read its replies lives in the browser that made it.
 - Rate limits are kept in memory per server and trust `x-forwarded-for`. Behind several instances, or without a proxy that sets that header, add limits at the edge.
-- Hosts cap upload size (Vercel at 4.5 MB). Six photos and a song can exceed that.
+- Photos and recordings upload one at a time, so cards stay under upload caps such as Vercel's 4.5 MB per request. Saved cards use database space: allow up to about 5 MB for one with six photos and a song.

@@ -2,7 +2,7 @@
 import type { Card, Design, World } from "./card";
 import { compose, wishes, worldPalette } from "./composer";
 import { designsFor, newJourney } from "./journey";
-import { album, isSolemn } from "./photos";
+import { album, isPhoto, isSolemn } from "./photos";
 import { rngFrom, shuffled } from "./rng";
 import { TEMPLATES } from "./templates";
 
@@ -80,7 +80,7 @@ export function directions(card: Card, brief: string, seed: number, n = 4, seen:
       ...card, world, design, template: undefined,
       font: want.font ?? TEMPLATES.find((t) => t.card.design === design)!.card.font,
       palette: want.colour || world === card.world ? card.palette : worldPalette(world),
-      backdrop: card.backdrop?.startsWith("data:") ? card.backdrop : undefined,
+      backdrop: card.backdrop && !isPhoto(card.backdrop) ? card.backdrop : undefined,
     };
     // the same picture never fronts two of them while there is another to use
     for (let k = 0; k < 40; k++) {

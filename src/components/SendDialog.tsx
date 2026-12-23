@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Card } from "@/lib/card";
 import { fileName, save, whatsapp } from "@/lib/invite";
 import { remember } from "@/lib/mine";
+import { publishCard } from "@/lib/upload";
 import type { Owner } from "./Studio";
 
 export default function SendDialog({ card, owner, onOwner, onClose }: { card: Card; owner: Owner; onOwner: (o: Owner) => void; onClose: () => void }) {
@@ -45,14 +46,7 @@ export default function SendDialog({ card, owner, onOwner, onClose }: { card: Ca
     try {
       const { linkPoster } = await import("@/lib/stills");
       const poster = await linkPoster(card).catch(() => undefined);
-      const res = await fetch(owner ? `/api/cards/${owner.id}` : "/api/cards", {
-        method: owner ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json", ...(owner && { "x-owner-key": owner.key }) },
-        body: JSON.stringify({ card, poster }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      const o = owner ?? { id: data.id as string, key: data.key as string };
+      const o = await publishCard(card, owner, poster);
       remember({ ...o, at: Date.now(), card });
       onOwner(o);
       setSaved(true);

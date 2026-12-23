@@ -24,6 +24,6 @@ export async function DELETE(req: Request, ctx: Ctx) {
   const p = await getCard((await ctx.params).id);
   if (!p) return fail(404, "This card doesn't exist.");
   if (!owns(p, req.headers.get("x-owner-key"))) return fail(403, "Only the person who made this card can delete it.");
-  await removeCard(p.id);
+  await removeCard(p);
   return Response.json({ ok: true });
 }

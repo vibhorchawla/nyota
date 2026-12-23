@@ -2,11 +2,12 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { Card } from "../card";
+import { mediaRef, type Card } from "../card";
 
 /**
  * Published cards and their replies. Files on disk by default; set the two
- * Upstash variables to use Redis, which serverless hosts need.
+ * Upstash variables to use Redis, which serverless hosts need. Vercel's own
+ * Upstash integration names them KV_REST_API_*, so those work too.
  */
 export type Reply = { name: string; coming: "yes" | "no" | "maybe"; guests: number; wish: string; at: number };
 export type Published = { id: string; card: Card; at: number; owner: string };
@@ -15,7 +16,7 @@ interface Store {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
   push(key: string, value: string): Promise<void>;
-  drop(key: string): Promise<void>;
+  drop(...keys: string[]): Promise<void>;
   list(key: string): Promise<string[]>;
 }
 
@@ -43,8 +44,8 @@ const disk: Store = {
     await fs.mkdir(dir(), { recursive: true });
     await fs.appendFile(file(key, ".jsonl"), value + "\n");
   },
-  async drop(key) {
-    await Promise.all([".json", ".jsonl"].map((ext) => fs.rm(file(key, ext), { force: true })));
+  async drop(...keys) {
+    await Promise.all(keys.flatMap((key) => [".json", ".jsonl"].map((ext) => fs.rm(file(key, ext), { force: true }))));
   },
   async list(key) {
     try {
@@ -56,10 +57,12 @@ const disk: Store = {
   },
 };
 
+const link = () => ({ url: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN });
 async function redis<T>(...command: string[]): Promise<T> {
-  const res = await fetch(process.env.UPSTASH_REDIS_REST_URL!, {
+  const { url, token } = link();
+  const res = await fetch(url!, {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(command),
     cache: "no-store",
   });
@@ -70,10 +73,13 @@ const cloud: Store = {
   get: (k) => redis("GET", k),
   set: async (k, v) => void (await redis("SET", k, v)),
   push: async (k, v) => void (await redis("RPUSH", k, v)),
-  drop: async (k) => void (await redis("DEL", k)),
+  drop: async (...k) => void (k.length && (await redis("DEL", ...k))),
   list: (k) => redis("LRANGE", k, "0", "4999"),
 };
-const store = () => (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN ? cloud : disk);
+const linked = () => !!(link().url && link().token);
+const store = () => (linked() ? cloud : disk);
+/** Vercel has no lasting disk, so a card saved there without a database would be lost. */
+export const canSave = () => linked() || !process.env.VERCEL;
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const ID = /^[a-z0-9]{10}$/;
@@ -91,19 +97,44 @@ export async function getCard(id: string): Promise<Published | null> {
 export async function createCard(card: Card): Promise<{ id: string; key: string }> {
   const id = newId();
   const key = randomBytes(18).toString("base64url");
-  await store().set(`card_${id}`, JSON.stringify({ id, card, at: Date.now(), owner: hash(key) } satisfies Published));
+  await store().set(`card_${id}`, JSON.stringify({ id, card: ownFiles(id, card), at: Date.now(), owner: hash(key) } satisfies Published));
   return { id, key };
 }
 export function owns(p: Published, key: string | null): boolean {
   if (!key) return false;
   return timingSafeEqual(Buffer.from(hash(key)), Buffer.from(p.owner));
 }
-export async function updateCard(p: Published, card: Card) {
-  await store().set(`card_${p.id}`, JSON.stringify({ ...p, card } satisfies Published));
+/** The files a card uses. Only its own: a card can't point at, or later delete, someone else's. */
+const filesOf = (id: string, card: Card) =>
+  [...card.photos, card.backdrop, card.voice, card.song, ...card.events.map((e) => e.photo)].map(mediaRef).flatMap((m) => (m?.card === id ? [m.file] : []));
+function ownFiles(id: string, card: Card): Card {
+  const mine = (v?: string) => (!mediaRef(v) || mediaRef(v)!.card === id ? v : undefined);
+  return { ...card, photos: card.photos.filter(mine), backdrop: mine(card.backdrop), voice: mine(card.voice), song: mine(card.song), events: card.events.map((e) => ({ ...e, photo: mine(e.photo) })) };
 }
-/** Takes the card and every reply to it off the server. */
-export async function removeCard(id: string) {
-  await Promise.all(["card", "replies", "poster"].map((k) => store().drop(`${k}_${id}`)));
+export async function updateCard(p: Published, given: Card) {
+  const card = ownFiles(p.id, given);
+  await store().set(`card_${p.id}`, JSON.stringify({ ...p, card } satisfies Published));
+  const kept = new Set(filesOf(p.id, card));
+  await store().drop(...filesOf(p.id, p.card).filter((f) => !kept.has(f)).map((f) => `media_${p.id}_${f}`));
+}
+
+const MEDIA = /^data:(image\/(?:jpeg|png|webp)|audio\/(?:mpeg|mp3|wav|mp4|ogg|webm|aac));base64,([A-Za-z0-9+/=]+)$/;
+/** Keeps one photo or recording and returns its address, or null when it is neither. */
+export async function saveMedia(id: string, data: unknown): Promise<string | null> {
+  const m = typeof data === "string" ? data.match(MEDIA) : null;
+  if (!m) return null;
+  const name = m[1][0] + hash(data as string).slice(0, 32);
+  await store().set(`media_${id}_${name}`, data as string);
+  return `/api/cards/${id}/media/${name}`;
+}
+export async function getMedia(id: string, name: string): Promise<{ type: string; bytes: Buffer<ArrayBuffer> } | null> {
+  if (!mediaRef(`/api/cards/${id}/media/${name}`)) return null;
+  const m = (await store().get(`media_${id}_${name}`))?.match(MEDIA);
+  return m ? { type: m[1], bytes: Buffer.from(m[2], "base64") } : null;
+}
+/** Takes the card, its files and every reply to it off the server. */
+export async function removeCard({ id, card }: Published) {
+  await store().drop(...filesOf(id, card).map((f) => `media_${id}_${f}`), `replies_${id}`, `poster_${id}`, `card_${id}`);
 }
 export const addReply = (id: string, r: Reply) => store().push(`replies_${id}`, JSON.stringify(r));
 export const getReplies = async (id: string): Promise<Reply[]> => (await store().list(`replies_${id}`)).map((s) => JSON.parse(s));

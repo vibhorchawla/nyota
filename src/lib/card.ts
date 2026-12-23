@@ -311,7 +311,13 @@ function triple(v: unknown, fallback: [string, string, string]): [string, string
 }
 export const MAX_PHOTOS = 6;
 const MAX_MEDIA = 1_600_000;
+/** A file kept on the server beside its card, e.g. /api/cards/abcdefghij/media/i0123… (i for pictures, a for sound). */
+export function mediaRef(v: unknown): { card: string; file: string } | null {
+  const m = typeof v === "string" ? v.match(/^\/api\/cards\/([a-z0-9]{10})\/media\/([ia][0-9a-f]{32})$/) : null;
+  return m && { card: m[1], file: m[2] };
+}
 function media(v: unknown, kind: "image" | "audio"): string | undefined {
+  if (mediaRef(v)?.file[0] === kind[0]) return v as string;
   if (typeof v !== "string" || v.length > MAX_MEDIA) return undefined;
   const ok =
     kind === "image"
