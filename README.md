@@ -1,0 +1,71 @@
+# Nyota
+
+Photographic video invitations and ecards from a prompt. Nyota (न्योता) is Hindi for an invitation.
+
+Describe an occasion and get a card that opens at a tap onto real photographs, with your names in gold and music to match. Edit anything, download it as an MP4, or send a link that opens at a tap and collects RSVPs.
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # optional: add AI keys
+npm run dev
+```
+
+Open http://localhost:3000. It works with no keys: a built-in, rule-based designer reads the prompts.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` then `npm start` | Production |
+| `npm test` | Unit tests, including every AI adapter against a mock server |
+| `npm run lint`, `npm run typecheck` | Static checks |
+
+## What's inside
+
+- **24 templates** for weddings, festivals, family events, birthdays and work.
+- **6 openings**: carved doors with a wax seal, a sealed envelope, a velvet curtain, a gilded gift, a lotus and an oil lamp.
+- **72 library photographs in 13 scenes.** A card's own photos come first. Anything missing is filled to suit the occasion and each function (`src/lib/photos.ts`), and every picture can be swapped.
+- **10 soundtracks**, composed in code, and 7 lettering sets.
+- **Studio**: chat-style changes, hand editing, up to six photos, a picture for each function, your own song, recorded voice, undo, three sizes.
+- **MP4 export** at 1080 px and 30 fps, encoded on the visitor's device with WebCodecs.
+- **Guest page**: tap to open, touch to read the note, rub gold leaf off the date, full-screen functions, photo stack, countdown, map, calendar file, RSVP, personalised links (`?to=The Sharma family`), link preview image. `/demo/<template>` shows any template this way.
+
+## Pictures
+
+The library photographs come from the [WordPress Photo Directory](https://wordpress.org/photos/), released under CC0. `public/photos/credits.json` links to each one's page. CC0 covers copyright only: some pictures show hands or parts of people, so replace them with your own before using a card in advertising.
+
+The velvet, satin, paper, wax, brooch and gilt textures in `public/textures/` were rendered for this project.
+
+## AI providers
+
+Set any key in `.env.local` and that provider appears in the studio. If one fails, the next is tried, then the built-in designer.
+
+| Used for | Providers |
+| --- | --- |
+| Designing and editing cards | Claude, OpenAI, Gemini, Grok, Mistral, DeepSeek, Groq, OpenRouter, Ollama |
+| One-off AI pictures | OpenAI, Gemini |
+| Spoken messages | ElevenLabs |
+
+Claude requests turn on Anthropic's server-side fallbacks, so another Claude model may answer if the first declines. Prompts and card text go to the provider you choose. Photos, songs and recordings are never sent to one.
+
+Model names change often. Override any of them in `.env.local`.
+
+## How it works
+
+One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templates and the editor all produce it, and `sanitizeCard` validates it every time.
+
+| Path | Role |
+| --- | --- |
+| `src/lib/engine/` | The film. `draw(ctx, t)` depends only on time, so preview, guest page and MP4 match |
+| `src/lib/audio/` | Composes the soundtrack in a worker |
+| `src/lib/composer.ts` | Built-in designer |
+| `src/lib/server/` | AI providers, storage, rate limits |
+| `src/app/api/` | HTTP routes |
+
+## Before you go live
+
+- Cards and replies are files in `./data`. On serverless hosts set the two Upstash variables instead.
+- There are no accounts. The key to edit a card or read its replies lives in the browser that made it.
+- Rate limits are kept in memory per server and trust `x-forwarded-for`. Behind several instances, or without a proxy that sets that header, add limits at the edge.
+- Hosts cap upload size (Vercel at 4.5 MB). Six photos and a song can exceed that.

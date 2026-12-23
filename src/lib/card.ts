@@ -1,0 +1,336 @@
+/**
+ * The card document. Everything on screen, in the soundtrack and in the exported
+ * MP4 is derived from this one JSON object, so an LLM, a template or a person
+ * editing by hand all produce the same thing.
+ */
+import { isPhoto } from "./photos";
+
+export const WORLDS = {
+  palace: "a white palace on a lake at dusk, marble arches, a lit palace gate at night",
+  garden: "cherry blossom, rose gardens and wildflowers in soft daylight",
+  mehfil: "a lit minaret at night, a brass lantern, a crescent moon",
+  diya: "oil lamps glowing on rangoli, rows of diyas, floating candles and petals in the dark",
+  mandap: "a festive tented mandap, marigolds, temple bell, a carpet of flowers",
+  chapel: "a gothic cathedral nave, stained glass, white roses and lilies",
+  snow: "snowy peaks under stars, a dressed Christmas tree, golden lights",
+  party: "bunches of balloons, wrapped gifts, birthday candles",
+  clouds: "a calm pastel sea and sky, soft teddy bears, a sea of clouds",
+  deco: "a crystal chandelier, champagne, a canopy of lights, black-tie",
+  skyline: "a city at night across water, with fireworks",
+  holi: "marigolds and pink petals with clouds of coloured powder in the air",
+  coast: "a burning sunset over the sea, palms, light on wet sand",
+} as const;
+
+export const OPENERS = {
+  doors: "tall carved palace doors swing open and you walk through",
+  envelope: "a wax seal cracks, the envelope opens and the letter rises",
+  curtain: "a jewelled brooch lets go and velvet curtains sweep apart",
+  ribbon: "a gem clasp turns, the satin slips and two gilded panels part",
+  bloom: "a lotus bud opens in a burst of light",
+  flame: "an oil lamp catches and its light fills the dark",
+} as const;
+
+export const PARTICLES = {
+  petals: "drifting rose petals",
+  marigold: "drifting marigold petals",
+  snow: "snowfall",
+  confetti: "metallic confetti",
+  sparks: "rising golden embers",
+  hearts: "soft heart-shaped lights",
+  stars: "glints of light",
+  leaves: "drifting leaves",
+  bubbles: "soap bubbles",
+  none: "only fine dust in the light",
+} as const;
+
+export const FRAMES = {
+  cusp: "a cusped Mughal arch",
+  arch: "a round arch",
+  gothic: "a pointed arch",
+  plate: "a plain rectangle",
+  scallop: "soft rounded corners",
+  deco: "stepped corners",
+} as const;
+
+export const FONTS = {
+  regal: "inscriptional Roman capitals and a flowing script (weddings, palaces)",
+  romance: "calligraphic script names with a light classical serif",
+  heritage: "a warm high-contrast display serif (festivals, housewarming)",
+  modern: "tall elegant hairline sans (minimal, engagement, fashion)",
+  deco: "1920s theatre lettering (galas, New Year, anniversaries)",
+  playful: "rounded friendly letters (children, birthdays, baby)",
+  poster: "bold expanded grotesque (launches, parties, graduation)",
+} as const;
+
+export const MUSIC = {
+  raag: "bansuri flute over tanpura and soft tabla",
+  santoor: "rippling hammered strings, bright and devotional",
+  dhol: "driving dhol with a folk lead, celebratory",
+  oud: "plucked oud in a Hijaz mode, night-time and graceful",
+  piano: "slow romantic piano",
+  strings: "wide cinematic strings and piano",
+  musicbox: "a gentle music box",
+  bells: "winter bells and warm pads",
+  lounge: "brushed jazz with electric piano and upright bass",
+  pop: "bright claps and plucks, upbeat",
+} as const;
+
+export const FORMATS = {
+  "9:16": { w: 1080, h: 1920, label: "Story", use: "WhatsApp, Reels, Status" },
+  "4:5": { w: 1080, h: 1350, label: "Portrait", use: "Instagram feed" },
+  "1:1": { w: 1080, h: 1080, label: "Square", use: "Groups and posts" },
+} as const;
+
+export type World = keyof typeof WORLDS;
+export type Opener = keyof typeof OPENERS;
+export type Particle = keyof typeof PARTICLES;
+export type Frame = keyof typeof FRAMES;
+export type FontSet = keyof typeof FONTS;
+export type Music = keyof typeof MUSIC;
+export type Format = keyof typeof FORMATS;
+
+export type Palette = {
+  /** Sky or backdrop, top to bottom. */
+  sky: [string, string, string];
+  /** Darkest structural colour: doors, frames, curtains. */
+  deep: string;
+  /** Metallic accent: rules, edges, lettering on dark worlds. */
+  foil: string;
+  /** Flowers, balloons and other bright accents. */
+  bloom: [string, string, string];
+  leaf: string;
+  paper: string;
+  paperInk: string;
+  /** Lettering placed straight on the sky. */
+  ink: string;
+};
+
+/** `photo` is a library photo id or a data-URL picture; left out, one is chosen from the name. */
+export type CardEvent = { name: string; when: string; where: string; photo?: string };
+
+export type Card = {
+  v: 1;
+  template?: string;
+  occasion: string;
+  format: Format;
+  world: World;
+  opener: Opener;
+  particle: Particle;
+  frame: Frame;
+  font: FontSet;
+  music: Music;
+  palette: Palette;
+  text: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    message: string;
+    date: string;
+    time: string;
+    venue: string;
+    address: string;
+    signoff: string;
+    monogram: string;
+  };
+  events: CardEvent[];
+  /** Is this an invitation (collects replies) or a greeting (collects nothing)? */
+  rsvp: boolean;
+  /** The maker's own pictures: data-URL JPEGs, resized in the browser. Empty means the library fills in. */
+  photos: string[];
+  /** The opening view, if not the scene's own: a library photo id or a data-URL picture. */
+  backdrop?: string;
+  /** Data-URL narration, and the maker's own song in place of the built-in music. */
+  voice?: string;
+  song?: string;
+};
+
+export type TextKey = keyof Card["text"];
+
+export const TEXT_LIMITS: Record<TextKey, number> = {
+  kicker: 60,
+  title: 60,
+  subtitle: 110,
+  message: 240,
+  date: 40,
+  time: 40,
+  venue: 60,
+  address: 120,
+  signoff: 80,
+  monogram: 5,
+};
+
+/* ---------- colour helpers shared with the engine ---------- */
+
+export type RGB = [number, number, number];
+
+export function rgb(hex: string): RGB {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+export function toHex([r, g, b]: RGB): string {
+  return "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+}
+export function mix(a: string, b: string, t: number): string {
+  const x = rgb(a);
+  const y = rgb(b);
+  return toHex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]);
+}
+export function alpha(hex: string, a: number): string {
+  const [r, g, b] = rgb(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+export function luminance(hex: string): number {
+  const [r, g, b] = rgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+export function contrast(a: string, b: string): number {
+  const x = luminance(a);
+  const y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+/** Push `ink` toward black or white until it reads against `ground`. */
+export function readable(ink: string, ground: string, min = 4.5): string {
+  if (contrast(ink, ground) >= min) return ink;
+  const pole = contrast("#ffffff", ground) > contrast("#120a10", ground) ? "#ffffff" : "#120a10";
+  for (let t = 0.2; t <= 1; t += 0.1) {
+    const c = mix(ink, pole, t);
+    if (contrast(c, ground) >= min) return c;
+  }
+  return pole;
+}
+
+/* ---------- validation: nothing from a model or a client is trusted ---------- */
+
+type Loose = Record<string, unknown>;
+const obj = (v: unknown): Loose => (v && typeof v === "object" && !Array.isArray(v) ? (v as Loose) : {});
+
+function str(v: unknown, max: number, fallback = ""): string {
+  if (typeof v !== "string") return fallback;
+  const s = v.replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").replace(/[ \t]+/g, " ").trim();
+  const chars = Array.from(s);
+  if (chars.length <= max) return s;
+  const cut = chars.slice(0, max).join("");
+  const space = cut.lastIndexOf(" ");
+  return (space > max * 0.6 ? cut.slice(0, space) : cut).trim();
+}
+function pick<T extends string>(v: unknown, set: Record<T, unknown>, fallback: T): T {
+  return typeof v === "string" && Object.prototype.hasOwnProperty.call(set, v) ? (v as T) : fallback;
+}
+function hex(v: unknown, fallback: string): string {
+  if (typeof v !== "string") return fallback;
+  const s = v.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(s)) return s;
+  if (/^#[0-9a-f]{3}$/.test(s)) return "#" + [...s.slice(1)].map((c) => c + c).join("");
+  return fallback;
+}
+function triple(v: unknown, fallback: [string, string, string]): [string, string, string] {
+  const a = Array.isArray(v) ? v : [];
+  return [hex(a[0], fallback[0]), hex(a[1], fallback[1]), hex(a[2], fallback[2])];
+}
+export const MAX_PHOTOS = 6;
+const MAX_MEDIA = 1_600_000;
+function media(v: unknown, kind: "image" | "audio"): string | undefined {
+  if (typeof v !== "string" || v.length > MAX_MEDIA) return undefined;
+  const ok =
+    kind === "image"
+      ? /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
+      : /^data:audio\/(mpeg|mp3|wav|mp4|ogg|webm|aac);base64,[A-Za-z0-9+/=]+$/;
+  return ok.test(v) ? v : undefined;
+}
+
+const picture = (v: unknown) => (isPhoto(v) ? v : media(v, "image"));
+
+export function sanitizePalette(input: unknown, base: Palette): Palette {
+  const p = obj(input);
+  const sky = triple(p.sky, base.sky);
+  const paper = hex(p.paper, base.paper);
+  return {
+    sky,
+    deep: hex(p.deep, base.deep),
+    foil: hex(p.foil, base.foil),
+    bloom: triple(p.bloom, base.bloom),
+    leaf: hex(p.leaf, base.leaf),
+    paper,
+    paperInk: readable(hex(p.paperInk, base.paperInk), paper, 6),
+    ink: readable(hex(p.ink, base.ink), mix(sky[0], sky[1], 0.7), 4.5),
+  };
+}
+
+export function sanitizeCard(input: unknown, base: Card): Card {
+  const c = obj(input);
+  const t = obj(c.text);
+  const text = {} as Card["text"];
+  for (const key of Object.keys(TEXT_LIMITS) as TextKey[]) {
+    text[key] = str(t[key], TEXT_LIMITS[key], base.text[key]);
+  }
+  if (!text.title) text.title = base.text.title;
+  const events = Array.isArray(c.events)
+    ? c.events
+        .slice(0, 5)
+        .map((e) => {
+          const x = obj(e);
+          const photo = picture(x.photo);
+          return { name: str(x.name, 36), when: str(x.when, 48), where: str(x.where, 48), ...(photo && { photo }) };
+        })
+        .filter((e) => e.name)
+    : base.events;
+  const photos = Array.isArray(c.photos)
+    ? c.photos.slice(0, MAX_PHOTOS).map((p) => media(p, "image")).filter((p): p is string => !!p)
+    : base.photos;
+  return {
+    v: 1,
+    template: str(c.template, 40, base.template) || undefined,
+    occasion: str(c.occasion, 40, base.occasion),
+    format: pick(c.format, FORMATS, base.format),
+    world: pick(c.world, WORLDS, base.world),
+    opener: pick(c.opener, OPENERS, base.opener),
+    particle: pick(c.particle, PARTICLES, base.particle),
+    frame: pick(c.frame, FRAMES, base.frame),
+    font: pick(c.font, FONTS, base.font),
+    music: pick(c.music, MUSIC, base.music),
+    palette: sanitizePalette(c.palette, base.palette),
+    text,
+    events,
+    rsvp: typeof c.rsvp === "boolean" ? c.rsvp : base.rsvp,
+    photos,
+    backdrop: "backdrop" in c ? picture(c.backdrop) : base.backdrop,
+    voice: "voice" in c ? media(c.voice, "audio") : base.voice,
+    song: "song" in c ? media(c.song, "audio") : base.song,
+  };
+}
+
+/** The design without heavy media, for prompts. */
+export function lightCard(card: Card): Card {
+  const light = (v?: string) => (isPhoto(v) ? v : undefined);
+  const events = card.events.map(({ photo, ...e }) => ({ ...e, ...(light(photo) && { photo }) }));
+  return { ...card, events, photos: [], backdrop: light(card.backdrop), voice: undefined, song: undefined };
+}
+
+/** "26 August 2027", "Aug 26, 2027" or ISO. Local midnight; null when it cannot be read. */
+export function parseDate(text: string): Date | null {
+  const s = text.replace(/(\d)(st|nd|rd|th)\b/gi, "$1").replace(/,/g, " ").trim();
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
+  const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const m = s.toLowerCase().match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/);
+  const year = s.match(/\b(20\d{2})\b/);
+  const day = s.replace(/\b20\d{2}\b/, "").match(/\b(\d{1,2})\b/);
+  if (!m || !day) return null;
+  const month = months.indexOf(m[1]);
+  const d = +day[1];
+  if (d < 1 || d > 31) return null;
+  if (year) return new Date(+year[1], month, d);
+  const now = new Date();
+  const guess = new Date(now.getFullYear(), month, d);
+  if (guess.getTime() < now.getTime() - 864e5) guess.setFullYear(guess.getFullYear() + 1);
+  return guess;
+}
+
+export function monogramOf(title: string): string {
+  const parts = title.split(/\s+(?:&|and|weds|\+|और|و)\s+/i).map((s) => Array.from(s.trim())[0] ?? "");
+  const join = parts.filter(Boolean).slice(0, 2).join("&");
+  return (join || "N").toUpperCase();
+}
