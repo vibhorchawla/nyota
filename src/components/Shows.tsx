@@ -3,7 +3,8 @@
 import { useRef, useState, type CSSProperties } from "react";
 import type { Card } from "@/lib/card";
 import type { Shot } from "@/lib/photos";
-import { Photo, Scene } from "./Story";
+import { groundOf, LOOKS } from "@/lib/engine/designs";
+import { Inlay, Photo, Scene } from "./Story";
 
 export type Item = { shot: Shot; name: string; lines: string[] };
 const Caption = ({ it }: { it: Item }) => (it.name ? <div className="cap"><h2 style={{ "--n": Math.max(6, ...it.name.split(/\s+/).map((w) => w.length)) } as CSSProperties}>{it.name}</h2>{it.lines.map((l) => <p key={l}>{l}</p>)}</div> : null);
@@ -88,11 +89,13 @@ export default function Shows({ card, items }: { card: Card; items: Item[] }) {
     case "deck": return <Deck items={items} />;
     case "string": return <Cord items={items} />;
     case "windows": return <Windows items={items} card={card} />;
-    default: return items.map((it, i) => (
+    default: return items.map((it, i) => (groundOf(card) && LOOKS[card.design].inset !== "low" && it.name ? (
+      <Inlay key={i} card={card} shot={it.shot} flip={i % 2 === 1}><h2>{it.name}</h2>{it.lines.map((l) => <p key={l}>{l}</p>)}</Inlay>
+    ) : (
       <Scene className="event-shot" key={i}>
         <Photo shot={it.shot} />
         {it.name && <div className="caption"><h2>{it.name}</h2>{it.lines.map((l) => <p key={l}>{l}</p>)}</div>}
       </Scene>
-    ));
+    )));
   }
 }

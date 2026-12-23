@@ -8,9 +8,9 @@
  */
 import {
   luminance, mix, monogramOf, parseDate, readable, sanitizeCard,
-  type Card, type CardEvent, type DateBy, type FontSet, type Format, type Music, type Note, type Opener, type Palette, type Particle, type Show, type TextKey, type World,
+  type Card, type CardEvent, type DateBy, type Design, type FontSet, type Format, type Music, type Note, type Opener, type Palette, type Particle, type Show, type TextKey, type World,
 } from "./card";
-import { newJourney } from "./journey";
+import { designsFor, newDesign, newJourney } from "./journey";
 import { isPhoto } from "./photos";
 import { newSeed, rngFrom, shuffled } from "./rng";
 import { templateById } from "./templates";
@@ -22,7 +22,7 @@ type Occasion = {
   name: string;
   match: RegExp;
   base: string;
-  look?: Partial<Pick<Card, "world" | "opener" | "particle" | "frame" | "font" | "music">>;
+  look?: Partial<Pick<Card, "design" | "world" | "opener" | "particle" | "frame" | "font" | "music">>;
   rsvp: boolean;
   kicker: string;
   title: (f: Facts) => string;
@@ -102,7 +102,13 @@ const OCCASIONS: Occasion[] = [
   { name: "Raksha Bandhan", match: /\b(rakhi|raksha ?bandhan|bhai dooj)\b|राखी|रक्षा/i, base: "ganpati", look: { opener: "ribbon", particle: "petals", music: "santoor" }, rsvp: false,
     kicker: "A thread that holds", title: () => "Happy Raksha Bandhan", subtitle: "to my first friend and worst rival",
     messages: ["Thank you for every secret kept, every fight forgotten and every last slice you (sometimes) shared."], signoff: "With love" },
-  { name: "Lohri", match: /\b(lohri|makar sankranti|bihu|baisakhi|vaisakhi)\b|लोहड़ी/i, base: "diwali-soiree", look: { opener: "flame", music: "dhol", font: "heritage" }, rsvp: false,
+  { name: "Makar Sankranti", match: /\b(makar sankranti|sankranti|uttarayan|kite (festival|party))\b|संक्रांति/i, base: "gulaal", look: { design: "mask", particle: "none", opener: "clouds" }, rsvp: false,
+    kicker: "Kai po che!", title: () => "Happy Makar Sankranti", subtitle: "til, gud and a clear blue sky",
+    messages: ["May your kite fly high, your manjha hold and your laddoos never run out."], signoff: "Warm wishes" },
+  { name: "Independence Day", match: /\b(independence day|republic day|15(th)? august|26(th)? january)\b|स्वतंत्रता दिवस|गणतंत्र दिवस/i, base: "opening-night", look: { design: "mask", particle: "none", opener: "curtain", music: "strings", font: "poster" }, rsvp: false,
+    kicker: "Jai Hind", title: (f) => f.a || "Jai Hind", subtitle: "saffron, white and green",
+    messages: ["To everyone who built it, and everyone who still does. Happy to share this country with you."], signoff: "With pride" },
+  { name: "Lohri", match: /\b(lohri|bihu|baisakhi|vaisakhi)\b|लोहड़ी/i, base: "diwali-soiree", look: { opener: "flame", music: "dhol", font: "heritage" }, rsvp: false,
     kicker: "Bonfire, til and dhol", title: (f) => f.a || "Happy Harvest", subtitle: "wishing you warmth and plenty",
     messages: ["May the fire carry away the cold and leave behind sweetness, music and a good harvest."], signoff: "Warm wishes" },
   { name: "Navratri", match: /\b(navratri|navaratri|garba|dandiya|durga puja|dussehra)\b|नवरात्रि/i, base: "ganpati", look: { world: "diya", music: "dhol", opener: "curtain", particle: "sparks" }, rsvp: false,
@@ -132,6 +138,21 @@ const OCCASIONS: Occasion[] = [
   { name: "Launch event", match: /\b(launch\w*|inaugurat\w+|grand opening|opening (night|ceremony)|conference|summit|seminar|webinar|workshop|corporate|office party|annual day|gala|exhibition|product|store|shop|company|business)\b/i, base: "opening-night", rsvp: true,
     kicker: "You're on the list", title: (f) => f.a || "You're Invited", subtitle: "be there when the doors open",
     messages: ["Join us for a first look, a short talk and good conversation. We'd love to have you in the room."], signoff: "Come and see" },
+  { name: "Match day", match: /\b(cricket|football|match (day|screening|party)|ipl|world cup|tournament|sports day|screening)\b/i, base: "caps-off", look: { design: "mask", world: "skyline", opener: "spotlight", particle: "confetti" }, rsvp: true,
+    kicker: "Seats are filling up", title: (f) => f.a || "Match Day", subtitle: "big screen, bigger opinions",
+    messages: ["Wear your colours and bring your lungs. We'll look after the snacks."], signoff: "See you at the toss" },
+  { name: "Music night", match: /\b(music night|gig|open mic|jam session|karaoke|acoustic|concert|live music)\b/i, base: "opening-night", look: { design: "neon", opener: "spotlight", font: "deco", music: "lounge" }, rsvp: true,
+    kicker: "Live tonight", title: (f) => f.a || "Music Night", subtitle: "a small room and good songs",
+    messages: ["Come early for a good seat and stay for the last song."], signoff: "Doors open early" },
+  { name: "Bon voyage", match: /\b(bon voyage|safe travels|trip|moving abroad|going abroad|road ?trip|holiday with)\b/i, base: "salt-air", look: { design: "print", opener: "clouds", music: "piano" }, rsvp: false,
+    kicker: "Window seat, always", title: (f) => (f.a ? `Bon Voyage, ${f.a}` : "Bon Voyage"), subtitle: "send photos, not souvenirs",
+    messages: ["Go and see all of it. We'll keep the kettle warm and want every story."], signoff: "Come back soon" },
+  { name: "Pet party", match: /\b(pet party|puppy|dog'?s|cat'?s|gotcha day|paw)\b/i, base: "balloon-room", look: { design: "print", opener: "shutter", particle: "bubbles" }, rsvp: true,
+    kicker: "Best paw forward", title: (f) => (f.a ? `${f.a}'s Party` : "A Very Good Party"), subtitle: "treats for guests of all sizes",
+    messages: ["There will be snacks, belly rubs and at least one zoomie."], signoff: "Tails up" },
+  { name: "Picnic", match: /\b(picnic|barbecue|bbq|camping|cook ?out|bonfire night)\b/i, base: "rose-gate", look: { design: "print", opener: "shutter", particle: "leaves" }, rsvp: true,
+    kicker: "Blankets down", title: (f) => (f.a ? `${f.a}'s Picnic` : "Come for a Picnic"), subtitle: "good food, no walls",
+    messages: ["Bring a blanket and something to share. We'll bring the rest."], signoff: "Rain or shine" },
   { name: "Party", match: /\b(party|get ?together|reunion|dinner|cocktails?|brunch|celebration|kitty|potluck)\b/i, base: "thirty-something", rsvp: true,
     kicker: "You're invited", title: (f) => (f.a ? `${f.a}'s Party` : "Let's Get Together"), subtitle: "good food, better company",
     messages: ["No occasion needed, but we found one anyway. Bring yourself and a good story."], signoff: "Be there" },
@@ -168,6 +189,31 @@ const WORLD_WORDS: [RegExp, World][] = [
   [/\b(city|skyline|rooftop|fireworks?)\b/i, "skyline"],
   [/\b(gulaal|gulal|colou?r powder)\b/i, "holi"],
   [/\b(garden|floral|flowers|roses|meadow|botanical|greenery)\b/i, "garden"],
+];
+/** What the names are written on. */
+const DESIGN_WORDS: [RegExp, Design][] = [
+  [/\bneon\b/i, "neon"],
+  [/\b(newspaper|front page|breaking news)\b/i, "news"],
+  [/\bmagazine\b/i, "magazine"],
+  [/\bmarble\b/i, "marble"],
+  [/\b(balloon letters?|foil balloons?|letter balloons?)\b/i, "balloons"],
+  [/\b(embroider\w*|stitched|cross ?stitch|hoop)\b/i, "stitch"],
+  [/\b((toy|wooden|building|alphabet|letter) blocks)\b/i, "blocks"],
+  [/\b((written|names?|drawn|writing) (in|on) (the )?(wet )?sand)\b/i, "sand"],
+  [/\b(marquee|cinema|movie|film night|letter ?board|theatre sign)\b/i, "marquee"],
+  [/\b(letterpress|cotton (paper|card)|printed card|stationery)\b/i, "press"],
+  [/\bpolaroids?\b/i, "print"],
+  [/\b((handwritten|love|paper) (letter|note)|written by hand)\b/i, "letter"],
+  [/\b(name ?plate|brass plate|front door)\b/i, "brass"],
+  [/\b((flower|petal|marigold) letters|(names?|letters|write (it|them)|written|spelled|title) (in|out of|with|from) (marigolds?|(marigold |flower )?petals|flowers))\b/i, "petals"],
+  [/\b((names?|letters|written|title) (in|with|made of) (flames?|fire|lamps|diyas))\b/i, "flames"],
+  [/\b(playing cards?|taash|poker|card (night|game|party)|casino)\b/i, "court"],
+  [/\b(powder letters|(names?|letters|title) (in|with|made of) (powder|gulaal|gulal|colou?rs?))\b/i, "powder"],
+  [/\b((giant|huge|cut[- ]?out) (letters|type)|(photo|picture) inside the (letters|text|title))\b/i, "mask"],
+  [/\b((frosted|fogged|foggy|misted|steamy) (glass|window)|written on (the )?(glass|window))\b/i, "frost"],
+  [/\b(jaali|carved (screen|window)|arch window)\b/i, "window"],
+  [/\b(gold(en)? (letters|lettering)|names? in gold)\b/i, "gilt"],
+  [/\b((just|only|mostly) the (photo|picture)|photo untouched|quiet design)\b/i, "still"],
 ];
 const OPENER_WORDS: [RegExp, Opener][] = [
   [/\b(doors?|gates?)\b(?! ?(open )?at\b)/i, "doors"],
@@ -261,6 +307,13 @@ const FORMAT_WORDS: [RegExp, Format][] = [
   [/\b(9:16|story|vertical|reel|status)\b/i, "9:16"],
 ];
 const find = <T,>(table: [RegExp, T][], s: string): T | undefined => table.find(([re]) => re.test(s))?.[1];
+
+/** What a brief asks for by name, so other ideas for the same brief can respect it. */
+export function wishes(brief: string) {
+  const s = brief.replace(/["“][^"”]*["”]/g, " ");
+  const words = journeyIn(s).rest;
+  return { world: find(WORLD_WORDS, words), design: find(DESIGN_WORDS, s), opener: find(OPENER_WORDS, words), font: find(FONT_WORDS, words), colour: coloursIn(words).length > 0 };
+}
 
 /* ---------- colour ---------- */
 
@@ -406,7 +459,7 @@ function findNames(s: string): { a: string; b: string } {
     s.match(new RegExp(`\\b${kin}\\s+(\\p{L}{3,})['’]s\\b`, "iu")) ??
     s.match(/\b(?:named|called)\s+(\p{L}{3,})/iu);
   if (single) {
-    const a = single[1].replace(/['’]s$/, "");
+    const a = single[1].replace(/['’]s$|\.$/, "");
     if (okName(a)) return { a: titled(a), b: "" };
   }
   return { a: "", b: "" };
@@ -466,6 +519,7 @@ export function compose(prompt: string, seed?: number): { card: Card; note: stri
   const place = findPlace(s);
   const { rest: words, asked } = journeyIn(s.replace(/["“][^"”]*["”]/g, " "));
   const opener = find(OPENER_WORDS, words);
+  const design = find(DESIGN_WORDS, s);
 
   const world = find(WORLD_WORDS, words);
   const events = findEvents(s);
@@ -479,6 +533,7 @@ export function compose(prompt: string, seed?: number): { card: Card; note: stri
     occasion: occ.name,
     world: world ?? look?.world ?? base.world,
     opener: opener ?? look?.opener ?? base.opener,
+    design: design ?? look?.design ?? base.design,
     particle: find(PARTICLE_WORDS, words) ?? look?.particle ?? base.particle,
     font: find(FONT_WORDS, words) ?? look?.font ?? base.font,
     music: find(MUSIC_WORDS, words) ?? look?.music ?? base.music,
@@ -504,6 +559,8 @@ export function compose(prompt: string, seed?: number): { card: Card; note: stri
     voice: undefined,
     seed: seed ?? base.seed,
   };
+  // the material follows the day: names in sand need a sea, and a fresh draw may pick another that suits
+  if (!design && (seed || !designsFor(card).includes(card.design))) card.design = seed ? newDesign(card, seed) : look?.design ?? designsFor(card)[0];
   if (seed) Object.assign(card, newJourney(card, seed, { opener, ...asked }));
   else card.journey = { ...base.journey, ...Object.fromEntries(Object.entries(asked).filter(([, v]) => v)) };
   if (!card.text.monogram) card.text.monogram = f.age || monogramOf(card.text.title);
@@ -571,10 +628,11 @@ export function revise(card: Card, instruction: string, seed = newSeed()): { car
     return " ";
   });
   s = s.replace(/\b(?:surprise me|(?:something|do it|make it) (?:new|different|differently|else|unexpected)|(?:new|different|another) (?:opening|reveals?|way (?:in|to open)|journey|animations?))\b/gi, () => {
-    Object.assign(next, newJourney(next, seed, {}, card.opener));
-    changed.push("a new opening and new reveals");
+    Object.assign(next, newJourney(next, seed, {}, card.opener), { design: newDesign(next, seed, card.design) });
+    changed.push("a new design, opening and reveals");
     return " ";
   });
+  const design = find(DESIGN_WORDS, s);
   const { rest, asked } = journeyIn(s);
   s = rest;
   for (const [key, label] of [["note", "how the note opens"], ["date", "how the date is found"], ["shows", "how functions are laid out"]] as const) {
@@ -589,13 +647,15 @@ export function revise(card: Card, instruction: string, seed = newSeed()): { car
     next.world = world;
     next.backdrop = undefined;
     next.palette = worldPalette(world);
+    if (!designsFor(next).includes(next.design)) next.design = newDesign(next, seed);
     changed.push("scene");
   }
-  const swap = <K extends "opener" | "music" | "font" | "particle" | "format">(key: K, value: Card[K] | undefined, label: string) => {
+  const swap = <K extends "design" | "opener" | "music" | "font" | "particle" | "format">(key: K, value: Card[K] | undefined, label: string) => {
     if (value === undefined || value === next[key]) return;
     next[key] = value;
     changed.push(label);
   };
+  swap("design", design, "design");
   swap("opener", find(OPENER_WORDS, s), "opening");
   swap("music", find(MUSIC_WORDS, s), "music");
   swap("font", find(FONT_WORDS, s), "lettering");

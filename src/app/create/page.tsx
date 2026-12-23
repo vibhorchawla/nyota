@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Studio from "@/components/Studio";
-export const metadata: Metadata = { title: "Studio" };
+import Start from "@/components/Start";
+export const metadata: Metadata = { title: "Make a card", description: "Tell us the occasion, choose from four designs, approve the plan and send it." };
 export default function Create() {
-  return <Studio />;
+  return <Start />;
 }

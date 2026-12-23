@@ -6,13 +6,14 @@ import {
   type Card, type Format, type Journey, type Palette, type TextKey, type World,
 } from "@/lib/card";
 import { worldPalette } from "@/lib/composer";
-import { newJourney } from "@/lib/journey";
+import { newDesign, newJourney } from "@/lib/journey";
 import { shrinkImage, shrinkSong } from "@/lib/media";
 import { loadDraft, myCards, saveDraft, savePreview } from "@/lib/mine";
 import { album, isPhoto, shotOf, WORLD_PHOTOS } from "@/lib/photos";
 import type { Player, PlayerState } from "@/lib/player";
 import { newSeed } from "@/lib/rng";
 import { templateById, TEMPLATES } from "@/lib/templates";
+import DesignPicker from "./DesignPicker";
 import Logo from "./Logo";
 import PhotoPicker from "./PhotoPicker";
 import SendDialog from "./SendDialog";
@@ -78,7 +79,8 @@ function Chips<T extends string>({ set, value, onPick, label, face }: { set: Rec
   );
 }
 
-export default function Studio() {
+/** `first` is a card approved a moment ago; without it the address or the saved draft decides. */
+export default function Studio({ first }: { first?: Card }) {
   const [card, setCard] = useState<Card | null>(null);
   const [owner, setOwner] = useState<Owner>(null);
   const [can, setCan] = useState<Abilities>({ text: [], image: [], voice: false });
@@ -145,6 +147,11 @@ export default function Studio() {
     const q = new URLSearchParams(location.search);
     fetch("/api/providers").then((r) => r.json()).then(setCan).catch(() => {});
     const boot = async () => {
+      if (first) {
+        setCard(first);
+        setLines([{ who: "nyota", text: "Here's your card, made from the plan. Ask for any change, or edit it by hand in the other tabs." }]);
+        return;
+      }
       const id = q.get("card");
       const mine = id ? myCards().find((m) => m.id === id) : undefined;
       if (mine) {
@@ -156,7 +163,7 @@ export default function Studio() {
       }
       const t = templateById(q.get("template"));
       const text = q.get("prompt")?.slice(0, 2000);
-      history.replaceState(null, "", t ? `/create?template=${t.id}` : "/create");
+      history.replaceState(null, "", t ? `/studio?template=${t.id}` : "/studio");
       if (t) {
         setCard(fresh(t.id));
         setTab("Words");
@@ -169,7 +176,7 @@ export default function Studio() {
       }
     };
     void boot();
-  }, [ask]);
+  }, [ask, first]);
 
   useEffect(() => {
     if (!card || owner) return;
@@ -314,8 +321,8 @@ export default function Studio() {
   const guest = (
     <div className="look">
       <div className="row dice">
-        <button type="button" className="btn rani small" onClick={() => reopen(newJourney(card, newSeed(), {}, card.opener))}>Surprise me</button>
-        <p className="note">Draws a new opening and new reveals that suit the occasion.</p>
+        <button type="button" className="btn rani small" onClick={() => { const s = newSeed(); reopen({ ...newJourney(card, s, {}, card.opener), design: newDesign(card, s, card.design) }); }}>Surprise me</button>
+        <p className="note">Draws a new design, opening and reveals that suit the occasion.</p>
       </div>
       <Chips label="They open it by" set={OPENERS} value={card.opener} onPick={(opener) => reopen({ opener })} />
       <Chips label="They reach the note through" set={NOTES} value={card.journey.note} onPick={(v) => step("note", v)} />
@@ -326,8 +333,14 @@ export default function Studio() {
     </div>
   );
 
+  const still = (patch: Partial<Card>) => {
+    set(patch);
+    player.current?.pause();
+    if (player.current?.timeline) player.current.seek(player.current.timeline.poster);
+  };
   const look = (
     <div className="look">
+      <DesignPicker card={card} onPick={(design) => still({ design })} />
       <fieldset>
         <legend>Scene</legend>
         <div className="scenes">
@@ -490,7 +503,7 @@ export default function Studio() {
           {problem && <p className="problem" role="alert">{problem}</p>}
           {tab === "Describe" ? describe : tab === "Words" ? words : tab === "Photos" ? pictures : tab === "Reveals" ? guest : tab === "Look" ? look : media}
         </div>
-        <p className="elsewhere"><Link href="/templates">Browse templates</Link></p>
+        <p className="elsewhere"><Link href="/create">Start a new card</Link> <Link href="/templates">Browse templates</Link></p>
       </section>
       {picking !== null && <PhotoPicker title={picking === "cover" ? "Behind the names" : `Picture for ${card.events[picking]?.name}`} card={card} own={own}
         value={picking === "cover" ? card.backdrop : card.events[picking]?.photo} onClose={() => setPicking(null)}

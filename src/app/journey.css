@@ -106,4 +106,30 @@
 .bay { min-height: 92svh; align-items: center; justify-items: center; grid-template-columns: 1fr; gap: 24px; padding: 60px 24px; background: var(--veil); } .bay .cap { position: static; background: none; padding: 0; text-align: center; } .gilt { width: min(78vw, 56svh, 460px); aspect-ratio: 3 / 4.2; padding: 6px; background: linear-gradient(120deg, var(--metal), color-mix(in srgb, var(--metal), #fff 60%) 30%, color-mix(in srgb, var(--metal), #2a1204 45%) 60%, var(--metal)); } .view { position: relative; width: 100%; height: 100%; overflow: hidden; isolation: isolate; } .view .photo { transform: scale(1.35); transition: transform 3.4s cubic-bezier(.1, .6, .2, 1); } [data-seen] .view .photo { transform: scale(1.02); }
 [data-shape="path"] :is(.gilt, .view) { clip-path: url(#jharokha); } [data-shape="arch"] :is(.gilt, .view) { border-radius: 999px 999px 0 0; }
 @media (min-width: 860px) { .bay { grid-template-columns: 1fr 1fr; gap: 7vw; } .bay .gilt { justify-self: end; } .bay .cap { justify-self: start; text-align: left; } .bay.right .gilt { order: 2; justify-self: start; } .bay.right .cap { justify-self: end; text-align: right; } .bay .cap h2 { font-size: calc(5rem * var(--display-size)); } .pegged { gap: 0; } }
+/* cards set on a material: marble, linen, wood, sand and so on, in place of a dimmed photograph */
+[data-ground] :is(.date:not(.dim), .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note) { --metal: var(--g-accent); --veil: var(--g); color: var(--g-ink); background: var(--g-image) center / 900px, var(--g); }
+[data-ground] :is(.date:not(.dim), .reel, .pack, .cord, .album, .reply, .inlay, .develop, .mist-note)::after { background: none; backdrop-filter: none; }
+[data-ground] .scene > .far { display: none; }
+[data-ground="white"] .scene:not(:has(> .photo:not(.far))), [data-ground="wash"] .scene:not(:has(> .photo:not(.far))) { background-image: radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--metal-0) 26%, transparent), transparent 46%), radial-gradient(circle at 92% 90%, color-mix(in srgb, var(--g-accent) 20%, transparent), transparent 50%); background-size: auto; }
+[data-ground="night"] .scene:not(:has(> .photo:not(.far))) { background-image: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--metal-0) 15%, transparent), transparent 62%); background-size: auto; }
+[data-ground="brick"] :is(.date, .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note), [data-ground="wood"] :is(.date, .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note) { background-blend-mode: multiply; background-color: #a8846c; }
+[data-ground="brick"] :is(.date, .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note) { background-color: #4d3a40; }
+[data-ground="baize"] :is(.date, .reel, .pack, .cord, .bay, .album, .reply, .inlay), [data-ground="news"] .scene:not(:has(> .photo:not(.far))), [data-ground="cotton"] .scene:not(:has(> .photo:not(.far))) { background-blend-mode: soft-light; }
+[data-ground] .gilt { --metal: var(--metal-0); }
+[data-ground] :is(.strip-row, .pile) article { --metal: var(--metal-0); --veil: var(--veil-1); color: #fff; }
+[data-tone="light"] :is(.date:not(.dim), .reel, .pack, .cord, .album, .inlay, .develop, .mist-note) :is(.hint, .skip, .caption p, .turns, .turns button) { text-shadow: none; color: inherit; }
+[data-ground] .inlay .caption p { text-shadow: none; }
+[data-tone="light"] .scene:not(:has(> .photo:not(.far))) .plain { background: none; color: var(--g-ink); } [data-tone="light"] .scene:not(:has(> .photo:not(.far))) .plain:hover { background: var(--g-accent); color: var(--g); }
+
+.inlay { grid-template: 54svh auto / 1fr; align-items: center; } .inlay .set { position: relative; overflow: hidden; isolation: isolate; width: 100%; height: 100%; } .inlay .caption { padding: 40px 28px 60px; }
+.inlay .set .photo { transform: scale(1.14); transition: transform 6s cubic-bezier(.1, .5, .2, 1); } .inlay[data-seen] .set .photo { transform: none; }
+.inlay.in-band .set { border-bottom: 5px solid var(--metal-0); }
+.inlay.in-print, .inlay.in-window { grid-template-rows: 60svh auto; } .inlay:is(.in-print, .in-window) .caption { text-align: center; justify-self: center; }
+.inlay.in-print .set { width: min(78vw, 44svh); height: auto; aspect-ratio: 1 / 1.08; justify-self: center; border: 14px solid #fbf8f1; border-bottom-width: 48px; box-shadow: 0 26px 50px -18px rgb(0 0 0 / .7); rotate: -3deg; } .inlay.in-print.flip .set { rotate: 2.4deg; }
+.inlay.in-window .set { width: min(74vw, 42svh); height: 50svh; justify-self: center; border: 8px solid var(--metal-0); border-radius: 999px 999px 0 0; box-shadow: 0 26px 50px -18px rgb(0 0 0 / .7); }
+@media (min-width: 860px) {
+  .inlay, .inlay.in-print, .inlay.in-window { grid-template: 1fr / 1fr 1fr; } .inlay .caption { padding: 60px clamp(40px, 6vw, 110px); } .inlay.flip .set { order: 2; }
+  .inlay.in-band .set { height: 100svh; border: 0; border-right: 5px solid var(--metal-0); } .inlay.in-band.flip .set { border: 0; border-left: 5px solid var(--metal-0); }
+  .inlay.in-print .set { width: min(36vw, 66svh); } .inlay.in-window .set { width: min(32vw, 58svh); height: 78svh; }
+}
 @media (prefers-reduced-motion: reduce) { .pops button, .print, .bulb, .press, .lamp[data-lit] img { animation: none; } }

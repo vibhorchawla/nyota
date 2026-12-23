@@ -7,10 +7,11 @@ import { barSeconds } from "../audio/music";
 import { alpha, contrast, FORMATS, luminance, mix, parseDate, readable, type Card } from "../card";
 import { album, type Shot } from "../photos";
 import { buildAir } from "./air";
+import { buildGround, buildTitle, cover, facesFor, loadDesign, LOOKS, wantsPortrait } from "./designs";
 import { buildOpener, loadKit, waxSeal } from "./openers";
 import { archPath, canvas, clamp, dot, ease, easeOut, foil, glow, grain, light, span, TAU, vgrad, type Ctx } from "./paint";
 import { buildPlate, loadImage, soften, type Plate, type Stage } from "./photo";
-import { cssFont, drawStack, drawText, FACES, layout, loadFaces, stack, type DrawItem, type Fill, type Item, type Stack } from "./type";
+import { cssFont, drawStack, FACES, layout, loadFaces, stack, type DrawItem, type Fill, type Item, type Stack } from "./type";
 
 export type SceneKind = "open" | "title" | "photo" | "message" | "event" | "date" | "close";
 /** `n` counts photos and functions. */
@@ -120,6 +121,15 @@ function dateRow(ctx: Ctx, card: Card, date: Date, ink: string, accent: Fill, de
   };
 }
 
+/** A short rule for lettering set to the left. */
+const bar = (color: string, delay: number, gap: number): DrawItem => ({
+  kind: "draw", h: 5, gap, delay,
+  draw(ctx, age) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 150 * easeOut(age / 0.8), 5);
+  },
+});
+
 /** The outline a photograph is set in. */
 function frameShape(frame: Card["frame"], w: number, h: number, o: number): Path2D {
   if (frame === "cusp" || frame === "gothic" || frame === "arch") return archPath(frame === "arch" ? "round" : frame, 0, -o, w + o * 2, h + o);
@@ -156,12 +166,13 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   /** Which photograph each scene is filmed on. */
   const shotFor = (s: Scene): Shot =>
     s.kind === "photo" ? pics.moments[s.n!] : s.kind === "event" ? pics.events[s.n!] : s.kind === "message" ? pics.message : s.kind === "date" ? pics.date : s.kind === "close" ? pics.close : pics.hero;
-  const wanted = opts.front ? [pics.hero] : timeline.scenes.map(shotFor);
+  const wanted = opts.front ? [pics.hero, ...(wantsPortrait(card) && pics.moments[0] ? [pics.moments[0]] : [])] : timeline.scenes.map(shotFor);
   const allText = Object.values(text).join(" ") + card.events.map((e) => `${e.name} ${e.when} ${e.where}`).join(" ");
-  const [images, kit] = await Promise.all([
+  const [images, kit, tex] = await Promise.all([
     Promise.all([...new Map(wanted.map((s) => [s.key, s])).values()].map(async (s) => [s, await loadImage(small ? s.small : s.src)] as const)),
     loadKit(card, small),
-    loadFaces(set, allText + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"),
+    loadDesign(card),
+    loadFaces(set, allText + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", facesFor(card)),
   ]);
   const grade = { sky: p.sky, strength: luminance(mix(p.sky[0], p.sky[1], 0.5)) < 0.08 ? 0.26 : 0.36 };
   const plates = new Map<string, Plate>();
@@ -189,6 +200,16 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   const wide = W > H * 1.2;
   const room = wide ? Math.min(W * 0.62, 1250) : Math.min(W * 0.8, 860);
 
+  /* what later scenes are set on, and the ink that reads there */
+  const look = LOOKS[card.design];
+  const ground = opts.front ? null : buildGround(card, stage, tex);
+  const ink2 = ground?.ink ?? ink;
+  const head2: Fill = ground ? { color: ground.accent, ...(ground.dark && { foil: ground.accent }) } : headline;
+  const metal2 = ground?.accent ?? metal;
+  const pictures = new Map(images.filter(([, im]) => im).map(([s, im]) => [s.key, im!]));
+  const portrait = pics.moments[0] && pictures.get(pics.moments[0].key);
+  const titled = buildTitle({ card, st: stage, tex, hero, heroIm: pictures.get(pics.hero.key) ?? null, portrait: portrait ? { im: portrait, shot: pics.moments[0] } : null, m, metal, ink, veil });
+
   const titleItems = (px: number, max: number, fill: Fill, delay: number): Item[] => {
     const effect = set === "romance" ? "wipe" : "letters";
     const pair = text.title.match(/^(.+?)\s+(&|and|weds|\+|और|و)\s+(.+)$/i);
@@ -210,19 +231,39 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
     rule(metal, 1.6, 34),
     text.subtitle && layout(m, set, { text: text.subtitle, role: "body", size: 51, fill: { color: ink }, max: room - 40, maxLines: 3, effect: "words", delay: 1.7, gap: 28, lead: 1.32 }),
   ]));
-  stacks.set("message", stack([
-    rule(metal, 0.1, 0, 130),
-    layout(m, set, { text: text.message, role: "body", size: text.message.length > 130 ? 60 : 70, fill: { color: ink }, max: room, maxLines: 9, effect: "words", delay: 0.35, gap: 40, lead: 1.42 }),
-    rule(metal, 1.4, 40, 130),
-  ]));
+  /** Half the frame for a photograph and half for words; every other scene swaps them. */
+  const half = (flip: boolean) => {
+    const ph = H * 0.53;
+    return { py: flip ? H - ph : 0, ph, ty: flip ? H * 0.07 : ph + H * 0.035, th: H - ph - H * 0.105 };
+  };
+  const inset = ground && look.inset !== "low" ? look.inset : null;
+  const toLeft = inset === "band";
+  const face = { display: look.display, body: look.body };
+  const long = text.message.length > 130;
+  stacks.set("message", inset
+    ? stack([layout(m, set, { text: text.message, role: "body", face: face.body, size: face.body?.family === "Caveat" ? 78 : long ? 56 : 66, fill: { color: ink2 }, max: Math.min(W - 180, 900), maxLines: 8, effect: "words", delay: 0.4, lead: 1.36, left: toLeft })])
+    : stack([
+      rule(metal2, 0.1, 0, 130),
+      layout(m, set, { text: text.message, role: "body", face: face.body, size: face.body?.family === "Caveat" ? 88 : long ? 60 : 70, fill: { color: ink2 }, max: room, maxLines: 9, effect: "words", delay: 0.35, gap: 40, lead: 1.42 }),
+      rule(metal2, 1.4, 40, 130),
+    ]));
   const date = parseDate(text.date);
+  const say = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", o).format(date!);
+  const left = look.date === "left";
+  const line = (t: string, size: number, o: { head?: boolean; delay: number; gap?: number; lines?: number; caps?: boolean; lead?: number }) =>
+    layout(m, set, { text: t, role: o.head ? "display" : "body", face: o.head ? face.display : face.body, size, fill: o.head ? head2 : { color: ink2 }, max: left ? W - 200 : room, maxLines: o.lines ?? 1, caps: o.caps, track: o.caps ? 0.12 : undefined, effect: o.head ? "letters" : "fade", delay: o.delay, gap: o.gap, lead: o.lead, left });
+  const when: (Item | null | false | "")[] = !date
+    ? [text.date && line(text.date, 104, { head: true, delay: 0.3, lines: 2 })]
+    : look.date === "ring" ? [dateRow(m, card, date, ink2, head2, 0.25)]
+      : left ? [line(String(date.getDate()), 420, { head: true, delay: 0.2, lead: 0.92 }), line(say({ month: "long" }), 170, { head: true, delay: 0.4, lead: 1.1 }), line(say({ weekday: "long" }) + ", " + date.getFullYear(), 62, { delay: 0.8, gap: 12 })]
+        : [line(say({ weekday: "long" }), 50, { delay: 0.1, caps: true }), line(String(date.getDate()), 520, { head: true, delay: 0.25, lead: 0.98 }), line(say({ month: "long", year: "numeric" }), 100, { head: true, delay: 0.6, gap: 6 })];
+  const mark = (delay: number, gap: number) => (left ? bar(metal2, delay, gap + 14) : rule(metal2, delay, gap));
   stacks.set("date", stack([
-    date ? dateRow(m, card, date, ink, headline, 0.25)
-      : text.date && layout(m, set, { text: text.date, role: "display", size: 104, fill: headline, max: room, maxLines: 2, effect: "letters", delay: 0.3 }),
-    text.time && layout(m, set, { text: text.time, role: "body", size: 52, fill: { color: ink }, max: room, maxLines: 1, delay: 0.9, gap: 22 }),
-    text.venue && rule(metal, 1.1, 30),
-    text.venue && layout(m, set, { text: text.venue, role: "display", size: 80, fill: headline, max: room, maxLines: 2, effect: "letters", delay: 1.2, gap: 28 }),
-    text.address && layout(m, set, { text: text.address, role: "body", size: 45, fill: { color: ink }, max: room - 40, maxLines: 3, delay: 1.6, gap: 12, alpha: 0.9, lead: 1.3 }),
+    ...when,
+    text.time && line(text.time, 54, { delay: 0.9, gap: 22 }),
+    text.venue && mark(1.1, 30),
+    text.venue && line(text.venue, 82, { head: true, delay: 1.2, gap: 28, lines: 2 }),
+    text.address && line(text.address, 47, { delay: 1.6, gap: 12, lines: 3, lead: 1.3 }),
   ]));
   const signScript = set === "romance" || set === "regal";
   const stamp = opts.front ? null : waxSeal(kit.seal, contrast(p.bloom[0], "#ffffff") > 3 ? mix(p.bloom[0], "#3a0410", 0.35) : mix(p.foil, "#8a5a17", 0.3), text.monogram, display, Math.round(300 * scale));
@@ -246,11 +287,12 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   /* functions: name, time and place low on the picture, like a film title */
   const margin = wide ? W * 0.07 : 84;
   const captions = card.events.map((e) => {
-    const max = Math.min(W - margin * 2, 1100);
-    return [
-      layout(m, set, { text: e.name, role: "display", size: 148, fill: headline, max, maxLines: 1, effect: set === "romance" ? "wipe" : "letters", delay: 0.35 }),
-      ...[e.when, e.where].filter(Boolean).map((t, i) => layout(m, set, { text: t, role: "body", size: 54, fill: { color: ink }, max, maxLines: 1, delay: 0.75 + i * 0.18, gap: i ? 0 : 14 })),
-    ];
+    const max = inset ? Math.min(W - 180, 900) : Math.min(W - margin * 2, 1100);
+    const [h, c] = inset ? [head2, ink2] : [headline, ink];
+    return stack([
+      layout(m, set, { text: e.name, role: "display", face: face.display, size: inset ? 138 : 148, fill: h, max, maxLines: 1, effect: set === "romance" && !face.display ? "wipe" : "letters", delay: 0.35, left: !inset || toLeft }),
+      ...[e.when, e.where].filter(Boolean).map((t, i) => layout(m, set, { text: t, role: "body", face: face.body, size: 56, fill: { color: c }, max, maxLines: 1, delay: 0.75 + i * 0.18, gap: i ? 0 : 14, left: !inset || toLeft })),
+    ]);
   });
 
   /* a quiet patch behind lettering, drawn once */
@@ -325,10 +367,13 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   function ownPhoto(ctx: Ctx, pl: Plate, age: number, n: number) {
     const im = originals.get(pl.shot.key);
     if (!im) return;
-    ctx.drawImage(bedOf(pl), 0, 0, W, H);
-    ctx.fillStyle = alpha(veil, 0.42);
-    ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(vignette, 0, 0, W, H);
+    if (ground) ctx.drawImage(ground.img, 0, 0, W, H);
+    else {
+      ctx.drawImage(bedOf(pl), 0, 0, W, H);
+      ctx.fillStyle = alpha(veil, 0.42);
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(vignette, 0, 0, W, H);
+    }
     const e = easeOut(age / 1.1);
     const arch = card.frame === "cusp" || card.frame === "gothic" || card.frame === "arch";
     const ratio = arch ? 0.72 : clamp(im.naturalWidth / im.naturalHeight, 0.66, wide ? 1.6 : 1.1);
@@ -356,10 +401,59 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
     ctx.restore();
   }
 
+  /** A photograph set into the ground: printed, framed in an arch, or run to the edges. */
+  function setIn(ctx: Ctx, im: HTMLImageElement, shot: Shot, flip: boolean, age: number) {
+    const { py, ph } = half(flip);
+    const zoom = 1.02 + age * 0.012;
+    const e = easeOut(age / 1);
+    ctx.save();
+    if (inset === "band") {
+      ctx.beginPath();
+      ctx.rect(0, flip ? py + (1 - e) * ph : py, W, ph * e);
+      ctx.clip();
+      cover(ctx, im, shot, 0, py, W, ph, zoom);
+      ctx.restore();
+      ctx.fillStyle = foil(ctx, p.foil, 0, py, W, py + ph);
+      ctx.fillRect(0, flip ? py + (1 - e) * ph - 7 : py + ph * e, W, 7);
+      return;
+    }
+    const h = ph * 0.84;
+    const w = Math.min(W * 0.8, h * (inset === "window" ? 0.84 : 1.02));
+    ctx.translate(W / 2, py + ph * (flip ? 0.46 : 0.54) + (1 - e) * 80 * (flip ? 1 : -1));
+    if (inset === "print") ctx.rotate((flip ? 0.035 : -0.04) - (1 - e) * 0.12);
+    ctx.translate(0, -h / 2);
+    const arch = (o: number) => archPath(card.frame === "cusp" ? "cusp" : card.frame === "gothic" ? "gothic" : "round", 0, -o, w + o * 2, h + o);
+    const edge = inset === "window" ? arch(20) : new Path2D();
+    if (inset === "print") edge.rect(-w / 2 - 22, -22, w + 44, h + 70);
+    ctx.save();
+    ctx.shadowColor = `rgba(0,0,0,${ground!.dark ? 0.7 : 0.4})`;
+    ctx.shadowBlur = 40 * scale;
+    ctx.shadowOffsetY = 16 * scale;
+    ctx.fillStyle = inset === "print" ? "#faf7f0" : foil(ctx, p.foil, -w / 2, 0, w / 2, h);
+    ctx.fill(edge);
+    ctx.restore();
+    if (inset === "window") ctx.clip(arch(0));
+    else {
+      ctx.beginPath();
+      ctx.rect(-w / 2, 0, w, h);
+      ctx.clip();
+    }
+    cover(ctx, im, shot, -w / 2, 0, w, h, zoom);
+    ctx.restore();
+  }
+  const flips = (s: Scene) => s.kind === "message" || (s.n ?? 0) % 2 === 1;
+
   const n = timeline.scenes.length;
   /** The photograph under a scene, moving slowly the whole time it is on screen. */
   function picture(ctx: Ctx, s: Scene, t: number, idle: number) {
+    if (s.kind === "title" && titled) return titled.draw(ctx, t - s.start, idle);
     const pl = plateFor(s);
+    if (ground && (s.kind === "message" || s.kind === "date" || (s.kind === "event" && inset))) {
+      ctx.drawImage(ground.img, 0, 0, W, H);
+      const im = s.kind !== "date" && inset && pictures.get(shotFor(s).key);
+      if (im) setIn(ctx, im, shotFor(s), flips(s), t - s.start);
+      return;
+    }
     if (s.kind === "photo" && pl.shot.own) return ownPhoto(ctx, pl, t - s.start, s.n!);
     if (s.kind === "open" || s.kind === "title") pl.draw(ctx, 0.5 - 0.5 * Math.cos(idle * 0.16), idle);
     else pl.draw(ctx, clamp((t - s.start) / (s.dur + CROSS)), idle);
@@ -378,27 +472,39 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   }
 
   function lettering(ctx: Ctx, s: Scene, t: number) {
+    if (s.kind === "title" && titled) return;
     const age = t - s.start;
     const last = s === timeline.scenes[n - 1];
     const out = last ? 0 : ease(span(t, s.start + s.dur - 0.45, s.start + s.dur));
     if (out >= 1) return;
     ctx.save();
     ctx.globalAlpha *= 1 - out;
-    if (s.kind === "event") {
-      const items = captions[s.n!];
-      const total = items.reduce((h, i, k) => h + i.h + (k ? i.gap : 0), 0);
-      let y = H - total - (wide ? H * 0.1 : H * 0.085);
-      const e = easeOut((age - 0.2) / 0.9);
+    if (inset && (s.kind === "event" || s.kind === "message")) {
+      const st = s.kind === "event" ? captions[s.n!] : stacks.get("message")!;
+      const { ty, th } = half(flips(s));
+      const k = Math.min(1, th / st.h);
+      ctx.translate(toLeft ? 90 : W / 2, ty + th / 2);
+      ctx.scale(k, k);
+      drawStack(ctx, st, -st.h / 2, age);
+    } else if (s.kind === "event") {
+      const st = captions[s.n!];
+      const y = H - st.h - (wide ? H * 0.1 : H * 0.085);
       ctx.fillStyle = metal;
-      ctx.fillRect(margin, y - 26, 130 * e, 3);
-      items.forEach((it, k) => {
-        if (k) y += it.gap;
-        ctx.save();
-        ctx.translate(margin + it.lines[0].width / 2, y);
-        drawText(ctx, it, age);
-        ctx.restore();
-        y += it.h;
-      });
+      ctx.fillRect(margin, y - 26, 130 * easeOut((age - 0.2) / 0.9), 3);
+      ctx.translate(margin, 0);
+      drawStack(ctx, st, y, age);
+    } else if (s.kind === "date" && left) {
+      const st = stacks.get("date")!;
+      const k = Math.min(1.14, (H * 0.84) / st.h);
+      ctx.translate(100, H * 0.5 - out * 40);
+      ctx.scale(k, k);
+      drawStack(ctx, st, -st.h / 2, age);
+    } else if (s.kind === "date" && ground) {
+      const st = stacks.get("date")!;
+      const k = Math.min(1.18, (H * 0.84) / st.h);
+      ctx.translate(W / 2, H * 0.5 - out * 40);
+      ctx.scale(k, k);
+      drawStack(ctx, st, -st.h / 2, age);
     } else {
       const st = stacks.get(s.kind);
       if (st) {

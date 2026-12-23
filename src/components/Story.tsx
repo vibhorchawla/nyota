@@ -2,6 +2,7 @@
 /* The parts of a card a guest touches after it opens. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { alpha, contrast, mix, readable, type Card } from "@/lib/card";
+import { groundOf, LOOKS } from "@/lib/engine/designs";
 import { FACES } from "@/lib/engine/type";
 import { startOf } from "@/lib/invite";
 import type { Shot } from "@/lib/photos";
@@ -9,13 +10,17 @@ import type { Shot } from "@/lib/photos";
 /** A card's colours and lettering as CSS variables. */
 export function lookOf(card: Card): CSSProperties {
   const p = card.palette;
-  const face = FACES[card.font];
+  const look = LOOKS[card.design];
+  const face = { ...FACES[card.font], ...(look.display && { display: look.display }), ...(look.body && { body: look.body }) };
+  const g = groundOf(card);
   const veil = mix(p.deep, "#07030a", 0.62);
   const metal = contrast(p.foil, veil) > 7.5 ? p.foil : readable(mix(p.foil, "#ffe7b5", 0.4), veil, 7.5);
   return {
     "--veil": veil, "--veil-0": alpha(veil, 0), "--metal": metal, "--paper": p.paper, "--paper-ink": p.paperInk,
     "--display": `"${face.display.family}"`, "--display-weight": face.display.weight, "--display-size": face.display.size, "--script": `"${face.script.family}"`, "--script-size": face.script.size,
-    "--body": `"${face.body.family}"`, "--body-weight": face.body.weight, "--body-size": face.body.size,
+    "--body": `"${face.body.family}"`, "--body-weight": face.body.weight, "--body-size": face.body.size * (look.body?.family === "Caveat" ? 1.22 : 1),
+    "--metal-0": metal, "--veil-1": veil,
+    ...(g && { "--g": g.base, "--g-0": alpha(g.base, 0), "--g-ink": g.ink, "--g-accent": g.accent, "--g-image": g.image ? `url(${g.image})` : "none" }),
   } as CSSProperties;
 }
 
@@ -23,6 +28,16 @@ export function lookOf(card: Card): CSSProperties {
 export function Photo({ shot, className = "" }: { shot: Shot; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- may be a data URL; library files are already sized
   return <img className={`photo ${className}`} src={shot.src} alt="" loading="lazy" decoding="async" style={{ objectPosition: `${shot.fx * 100}% ${shot.fy * 100}%` }} />;
+}
+
+/** A photograph set beside its words, in the manner of the card's design. */
+export function Inlay({ card, shot, flip, children }: { card: Card; shot: Shot; flip?: boolean; children: ReactNode }) {
+  return (
+    <Scene className={`inlay in-${LOOKS[card.design].inset}${flip ? " flip" : ""}`}>
+      <div className="set"><Photo shot={shot} /></div>
+      <div className="caption">{children}</div>
+    </Scene>
+  );
 }
 
 /** Marks a section once it has come into view, so its contents can arrive. */

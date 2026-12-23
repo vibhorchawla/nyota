@@ -155,6 +155,36 @@ const LIBRARY = {
   litlane: { label: "Lane of cafes", fx: 0.5, fy: 0.5, sx: 0.5 },
   mirrorball: { label: "Mirror ball", fx: 0.5, fy: 0.45, sx: 0.501 },
   bellarch: { label: "Bell at sunrise", fx: 0.5, fy: 0.5, sx: 0.5 },
+  gradlanterns: { label: "Graduation lanterns", fx: 0.55, fy: 0.5, sx: 0.5 },
+  bonfire: { label: "Bonfire", fx: 0.5, fy: 0.5, sx: 0.5 },
+  firepit: { label: "Fire pit", fx: 0.5, fy: 0.6, sx: 0.501 },
+  kite: { label: "Kite", fx: 0.5, fy: 0.5, sx: 0.5 },
+  coffee: { label: "Filter coffee", fx: 0.5, fy: 0.5, sx: 0.5 },
+  kebabs: { label: "Kebab platter", fx: 0.45, fy: 0.5, sx: 0.48 },
+  puppy: { label: "Puppy", fx: 0.7, fy: 0.4, sx: 0.64 },
+  stadium: { label: "Stadium", fx: 0.5, fy: 0.5, sx: 0.5 },
+  cricketball: { label: "Cricket ball", fx: 0.5, fy: 0.5, sx: 0.5 },
+  planesunset: { label: "Sunset from a plane", fx: 0.6, fy: 0.5, sx: 0.519 },
+  planewing: { label: "Wing over the clouds", fx: 0.5, fy: 0.55, sx: 0.5 },
+  guitar: { label: "Guitar", fx: 0.62, fy: 0.4, sx: 0.62 },
+  mic: { label: "Microphone", fx: 0.5, fy: 0.45, sx: 0.5 },
+  bandstage: { label: "Band on stage", fx: 0.5, fy: 0.5, sx: 0.5 },
+  library: { label: "Library", fx: 0.5, fy: 0.5, sx: 0.5 },
+  seafoam: { label: "Sea foam", fx: 0.5, fy: 0.6, sx: 0.5 },
+  brighthome: { label: "Bright new home", fx: 0.5, fy: 0.5, sx: 0.5 },
+  babyfeet: { label: "Tiny feet", fx: 0.35, fy: 0.45, sx: 0.42 },
+  duckling: { label: "Duckling in hand", fx: 0.5, fy: 0.5, sx: 0.5 },
+  tents: { label: "Tents on a hill", fx: 0.6, fy: 0.5, sx: 0.573 },
+  pumpkins: { label: "Pumpkins", fx: 0.5, fy: 0.5, sx: 0.5 },
+  tricolour: { label: "Indian flag", fx: 0.6, fy: 0.45, sx: 0.52 },
+  monkeys: { label: "Toy monkeys", fx: 0.5, fy: 0.5, sx: 0.5 },
+  goldsofa: { label: "Golden sofa", fx: 0.5, fy: 0.5, sx: 0.501 },
+  picnic: { label: "Picnic table", fx: 0.4, fy: 0.5, sx: 0.464 },
+  burger: { label: "Burger", fx: 0.5, fy: 0.5, sx: 0.5 },
+  dunes: { label: "Golden dunes", fx: 0.5, fy: 0.6, sx: 0.5 },
+  durga: { label: "Durga", fx: 0.5, fy: 0.3, sx: 0.5 },
+  petaltray: { label: "Tray of petals", fx: 0.5, fy: 0.5, sx: 0.5 },
+  doorlock: { label: "Old door lock", fx: 0.5, fy: 0.5, sx: 0.5 },
 } satisfies Record<string, Photo>;
 
 export type PhotoId = keyof typeof LIBRARY;
@@ -201,14 +231,24 @@ const COVERS: Record<World, readonly PhotoId[]> = {
   coast: ["sunsetsea", "palmsunset", "goldensea", "palmsdusk", "wetsand", "hotairsunset", "blueboat"],
 };
 /** Occasions whose cover has to say what the day is, in the scenes where it applies. */
-const OWN_COVERS: [RegExp, readonly World[], readonly PhotoId[]][] = [
+const OWN_COVERS: [RegExp, readonly World[] | null, readonly PhotoId[]][] = [
+  [/graduat|congrat/i, null, ["gradlanterns", "library", "hotair", "fireworks"]],
+  [/lohri/i, null, ["bonfire", "firepit"]],
+  [/sankranti|uttarayan/i, null, ["kite", "marigoldsky"]],
+  [/navratri|durga|dussehra/i, null, ["durga", "lightstreet", "diyarangoli"]],
+  [/independence|republic/i, null, ["tricolour"]],
+  [/match|cricket|sports|screening/i, null, ["stadium", "cricketball"]],
+  [/music|gig|concert/i, null, ["guitar", "bandstage", "mic", "concert"]],
+  [/bon voyage|travel|trip/i, null, ["planesunset", "planewing", "dunes", "himalaya"]],
+  [/pet|puppy/i, null, ["puppy"]],
+  [/picnic|camp|barbecue/i, null, ["picnic", "tents", "firepit"]],
+  [/halloween/i, null, ["pumpkins"]],
   [/ganesh|ganpati/i, ["mandap"], ["ganesh", "marigoldrangoli", "petalbowl", "marigolds"]],
   [/puja|house|griha/i, ["mandap"], ["pookalam", "marigoldrangoli", "squarerangoli", "bell", "starrangoli"]],
   [/wedding|reception|engage|anniversary|nikah/i, ["deco"], ["chandelier", "darkchandelier", "canopy"]],
   [/christmas/i, ["snow"], ["ornament", "goldbauble", "candybauble", "bigtree", "peaks"]],
-  [/graduat|congrat/i, ["party", "skyline"], ["concert", "fireworks", "hotair", "redballoons"]],
   [/launch|corporate/i, ["deco", "skyline"], ["stagelight", "canopy", "darkchandelier", "skyline"]],
-  [/baby|naming|newborn/i, ["clouds"], ["teddywhite", "teddy", "plushdogs", "pinksea", "penguin"]],
+  [/baby|naming|newborn/i, ["clouds"], ["teddywhite", "teddy", "babyfeet", "plushdogs", "duckling", "penguin"]],
   [/birthday/i, ["skyline", "deco"], ["champagne", "ferris", "redcocktail", "lavendercocktail", "hillcity"]],
 ];
 /** Everything a memorial may show. */
@@ -219,50 +259,105 @@ export const isSolemn = (card: Pick<Card, "occasion">) => /memorial|condolence|p
 const DRINKS = /cocktail|champagne/;
 const TOASTS = /party|birthday|cocktail|launch|corporate|new year|event|farewell|congrat|graduat/i;
 
-/** Stand-ins for the maker's photos. First match wins. */
+/** What each occasion looks like, most telling first: stand-ins for the maker's photos, then the later scenes. First match wins. */
 const OCCASION_PHOTOS: [RegExp, readonly PhotoId[]][] = [
   [/memorial|condolence|prayer meet|remembrance|funeral/i, ["whitelotus", "whiteroses", "frangipani", "pillarcandle"]],
-  [/nikah|walima/i, ["ringhands", "bridehands", "veil", "rosebunch"]],
-  [/church|christian|destination/i, ["westernring", "bouquet", "leadhand", "rosebunch", "frangipani"]],
-  [/engage|ring|roka|sagai|proposal/i, ["rings", "leadhand", "redroses", "rosebunch", "heartcake", "roseheart"]],
-  [/wedding|kalyanam|marriage|shaadi|vivah|reception/i, ["couplehands", "veil", "ringhands", "bridehands", "rings", "roseheart"]],
-  [/anniversary|love|valentine/i, ["leadhand", "redroses", "pinkroses", "roseheart", "rosesbreath", "heartcake", "darkroses", "redwhitebouquet"]],
-  [/baby|naming|newborn|christening/i, ["teddywhite", "teddy", "pinkroses", "plushdogs", "penguin", "hotair"]],
-  [/diwali party|taash/i, ["diyathali", "champagne", "floating", "sparkler", "candlesparks", "lightstreet"]],
-  [/birthday/i, ["gifts", "redballoons", "balloons", "cupcakerow", "silverbow", "ferris", "hotair"]],
-  [/diwali|deepavali|navratri/i, ["floating", "diyathali", "peacockrangoli", "sparkler", "diyacircle", "marigoldrangoli", "flowerbowl"]],
-  [/christmas/i, ["gifts", "ornament", "bokeh", "candybauble", "goldbauble", "bigtree"]],
-  [/new year/i, ["champagne", "fireworks", "bokeh", "sparkler", "candlesparks", "ferris"]],
+  [/nikah|walima/i, ["ringhands", "bridehands", "veil", "rosebunch", "candlejars", "mosquedome"]],
+  [/church|christian/i, ["westernring", "bouquet", "leadhand", "rosebunch", "frangipani", "whiteroses", "candlejars"]],
+  [/destination/i, ["westernring", "leadhand", "wetsand", "seafoam", "frangipani", "starfish", "palmsdusk"]],
+  [/engage|ring|roka|sagai|proposal/i, ["rings", "leadhand", "redroses", "rosebunch", "pinkbouquet", "candlejars"]],
+  [/wedding|kalyanam|marriage|shaadi|vivah|reception/i, ["couplehands", "veil", "ringhands", "bridehands", "rings"]],
+  [/anniversary|love|valentine/i, ["leadhand", "redroses", "pinkroses", "rosesbreath", "heartcake", "darkroses", "redwhitebouquet", "candlejars"]],
+  [/baby|naming|newborn|christening/i, ["babyfeet", "teddywhite", "duckling", "teddy", "plushdogs", "penguin", "monkeys", "frangipani"]],
+  [/diwali party|taash/i, ["diyathali", "floating", "sparkler", "candlesparks", "lightstreet", "goldsofa"]],
+  [/music|gig|concert/i, ["guitar", "mic", "bandstage", "concert", "stagelight", "canopy"]],
+  [/match|cricket|sports|screening/i, ["cricketball", "stadium", "burger", "concert", "fireworks"]],
+  [/bon voyage|travel|trip/i, ["planewing", "planesunset", "dunes", "himalaya", "hotairsunset", "palmsunset"]],
+  [/pet|puppy/i, ["puppy", "gifts", "picnic", "sunflowers", "cosmos"]],
+  [/halloween/i, ["pumpkins", "candlejars", "yellowleaves", "walllamp", "autumnlake"]],
+  [/picnic|camp|barbecue/i, ["picnic", "kebabs", "firepit", "tents", "burger", "sunflowers"]],
+  [/birthday/i, ["cake", "gifts", "redballoons", "balloons", "cupcakerow", "silverbow", "ferris"]],
+  [/diwali|deepavali/i, ["floating", "diyathali", "peacockrangoli", "sparkler", "diyacircle", "marigoldrangoli", "flowerbowl"]],
+  [/navratri|durga|dussehra/i, ["durga", "diyathali", "marigoldrangoli", "petaltray", "lightstreet", "diyacircle"]],
+  [/christmas/i, ["gifts", "ornament", "candybauble", "goldbauble", "bigtree", "candlejars", "bokeh"]],
+  [/new year/i, ["fireworks", "champagne", "sparkler", "candlesparks", "mirrorball", "bokeh", "ferris"]],
   [/eid|ramadan|iftar/i, ["lantern", "crescent", "treelights", "mosquelamp", "mosquehall", "candlejars"]],
-  [/house|griha/i, ["marigolds", "diya1", "pookalam", "diningroom", "sunflowers", "marigoldone"]],
-  [/ganesh|puja|raksha|lohri|onam/i, ["diyathali", "marigolds", "floating", "petalbowl", "flowerbowl", "diyamarigold"]],
-  [/launch|corporate|event|opening/i, ["stagelight", "champagne", "canopy", "lavendercocktail", "mirrorball"]],
-  [/graduat|congrat/i, ["concert", "balloons", "fireworks", "hotair", "sunflowers", "sparkler"]],
-  [/holi/i, ["bougain2", "peacockrangoli", "marigolds", "umbrellasgreen", "marigoldone"]],
-  [/farewell/i, ["oldtree", "champagne", "palmsunset", "hotairsunset", "blueboat"]],
-  [/party/i, ["champagne", "canopy", "bokeh", "mirrorball", "orangecocktail", "redcocktail"]],
-  [/thank|get well|mother/i, ["bouquet", "pinkroses", "whiteroses", "sunflowers", "pinkbouquet", "rosesbreath"]],
+  [/house|griha/i, ["brighthome", "doorlock", "marigolds", "diya1", "pookalam", "diningroom", "petaltray", "marigoldone"]],
+  [/lohri/i, ["bonfire", "firepit", "sunflowers", "bandstage", "diyathali"]],
+  [/sankranti|uttarayan/i, ["kite", "marigoldsky", "petaltray", "sunflowers", "diyathali"]],
+  [/independence|republic/i, ["tricolour", "marigolds", "sultan", "marigoldsky", "petaltray"]],
+  [/ganesh|puja|raksha|onam|pongal/i, ["petaltray", "diyathali", "marigolds", "floating", "petalbowl", "flowerbowl", "diyamarigold"]],
+  [/launch|corporate|event|opening/i, ["stagelight", "canopy", "mic", "concert", "mirrorball", "glasscandle"]],
+  [/graduat|congrat/i, ["gradlanterns", "library", "fireworks", "hotair", "redballoons", "sunflowers", "sparkler"]],
+  [/holi/i, ["petalbowl", "peacockrangoli", "marigolds", "umbrellasgreen", "marigoldone", "bougain2"]],
+  [/farewell/i, ["planesunset", "oldtree", "palmsunset", "hotairsunset", "blueboat"]],
+  [/father/i, ["coffee", "guitar", "blueboat", "oldtree", "library"]],
+  [/party/i, ["canopy", "mirrorball", "orangecocktail", "redcocktail", "goldsofa", "bandstage", "kebabs"]],
+  [/thank|get well|mother/i, ["bouquet", "pinkroses", "whiteroses", "sunflowers", "pinkbouquet", "rosesbreath", "coffee"]],
+];
+
+/** What kind of place a venue is, read from its name and address. First match wins. */
+const VENUE_PHOTOS: [RegExp, readonly PhotoId[]][] = [
+  [/beach|\bsea\b|shore|\bcove\b|\bsand|ocean|island/i, ["palmsdusk", "wetsand", "palmsunset", "seafoam", "goldensea"]],
+  [/haveli|palace|mahal\b|\bfort\b|\bqila|kothi/i, ["marblearch", "whitefort", "redcorridor", "stonejaali", "stepgate"]],
+  [/school|college|universit|campus|alumni|institute|\bii(t|m|sc)\b/i, ["library", "gradlanterns"]],
+  [/church|chapel|cathedral|basilica|\bst\.? \p{L}/iu, ["bellarch", "vaulted", "glass", "church"]],
+  [/mosque|masjid|dargah/i, ["mosquehall", "mosquedome"]],
+  [/temple|mandir|mantapam|mandapam|kovil|devasthan|gurudwara|ashram/i, ["templespire", "mandaptent", "mandapsky", "bell"]],
+  [/stadium|\barena\b|\bpitch\b|cricket|turf/i, ["stadium"]],
+  [/rooftop|terrace|\bsky\b|tower/i, ["hillcity", "skyline", "lightstreet"]],
+  [/\bbar\b|\bpub\b|lounge|\bclub\b|brew|taproom/i, ["mirrorball", "goldsofa", "lavendercocktail", "hillcity"]],
+  [/caf[eé]|restaurant|bistro|kitchen|verandah|\bdiner\b|dhaba/i, ["litlane", "diningroom", "coffee"]],
+  [/theat(re|er)|auditorium|studio|gallery|\bstage\b/i, ["stagelight", "bandstage", "canopy"]],
+  [/\bcamp|\bhills?\b(?=.*(camp|resort|stay))|mountain|valley|himala/i, ["tents", "himalaya", "firepit"]],
+  [/lawns?\b|garden|glasshouse|\bfarm|orchard|courtyard|\bpark\b|grove|greens?\b|meadow/i, ["treelights", "mandapsky", "litlane", "canopy"]],
+  [/ballroom|hotel|imperial|grand|\btaj\b|convention|banquet|\bhall\b|regency|residency/i, ["darkchandelier", "stagewarm", "redcarpet", "chandelier"]],
+  [/\bat home\b|\bhome\b|house\b|residence|\bflat\b|apartment|\bvilla|niwas|nivas|bhavan|^the \p{L}+s$|\bour place/iu, ["brighthome", "diningroom", "doorlock", "goldsofa"]],
+  [/lake|river|ghat|backwater/i, ["stilllake", "blueboat", "citypalace"]],
+];
+
+/** Things a message can mention, and the picture of each. */
+const TOPICS: [RegExp, readonly PhotoId[]][] = [
+  [/\brings?\b/i, ["rings", "westernring"]], [/\broses?\b/i, ["pinkroses", "redroses"]], [/\bcake|candles?\b/i, ["cake", "heartcake"]],
+  [/\b(tiny|sleeps?|little one)\b/i, ["babyfeet", "duckling"]], [/\bteddy/i, ["teddywhite", "teddy"]], [/\bsand\b|\bsea\b|barefoot|bare feet|\bbeach|sunscreen/i, ["wetsand", "seafoam", "starfish"]],
+  [/\b(thes[ie]s|degree|exams?|studie[sd]|books?)\b/i, ["library", "gradlanterns"]], [/\bcoffee|\bchai\b|\btea\b/i, ["coffee"]], [/\bfirework|midnight/i, ["fireworks", "cityfireworks"]],
+  [/\blamps?\b|\bdiyas?\b/i, ["diyarow", "diyathali", "diyacircle"]], [/\bmoon\b/i, ["crescent"]], [/\bsocks|cookies|cosy|fireside|\btree\b/i, ["bigtree", "candlejars"]],
+  [/\b(prasad|darshan|modaks?|puja|aarti)\b/i, ["petaltray", "diyathali", "floating"]], [/\bcourtyard|evening sky/i, ["stonejaali", "treelights"]], [/\b(vows?|promise|beside (us|me)|sacred knot|hand in hand)\b/i, ["leadhand", "couplehands"]],
+  [/\b(music|band|danc\w+|garba)\b/i, ["bandstage", "canopy", "mirrorball"]], [/\bumbrella/i, ["umbrellas"]], [/\bbonfire|\bfire\b/i, ["bonfire", "firepit"]], [/\bkites?\b/i, ["kite"]],
+  [/\b(match|cricket|wicket|innings)\b/i, ["cricketball", "stadium"]], [/\b(flight|fly|travel|journey|adventure)\b/i, ["planewing", "planesunset"]], [/\b(puppy|dog|paws?)\b/i, ["puppy"]],
+  [/\b(thandai|colou?rs?|gulaal)\b/i, ["petalbowl", "umbrellasgreen"]], [/\b(lunch|home-cooked|kettle|boxes)\b/i, ["diningroom", "brighthome"]], [/\bflowers?\b/i, ["bouquet", "pinkbouquet"]], [/\b(party|cocktails?|glass|drinks)\b/i, ["champagne", "lavendercocktail"]],
+];
+
+/** Pictures that would be out of place for a faith. Only pictures picked automatically are held to this. */
+const BARRED: [RegExp, RegExp][] = [
+  [/nikah|walima|\beid\b|ramadan|iftar|aqeeqah/i, /ganesh|durga|temple|mandap|diya|rangoli|pookalam|^bell|church|^glass$|vault|champagne|cocktail|marigold|couplehands|petaltray/],
+  [/church|christian|christmas|christening|baptism/i, /ganesh|durga|temple|mandap|diya|rangoli|pookalam|^bell$|mosque|minaret|couplehands|bridehands|ringhands|veil|turban|henna|mehndi/],
+  [/puja|ganesh|diwali|navratri|kalyanam|griha|house|raksha|onam|pongal|south indian|lohri|sankranti|holi/i, /church|^glass$|vault|bellarch|mosque|minaret|crescent|westernring/],
 ];
 
 /** What each function looks like. First match wins. */
 const EVENT_PHOTOS: [RegExp, readonly PhotoId[]][] = [
   [/me?h[ea]?n?di|henna|mehendi/i, ["mehndi", "henna"]],
-  [/haldi|ubtan|pithi/i, ["marigolds", "pookalam", "marigoldone", "petalbowl", "marigoldsky"]],
+  [/haldi|ubtan|pithi/i, ["marigolds", "petaltray", "marigoldone", "petalbowl", "marigoldsky"]],
   [/sangeet|garba|dandiya|dance|music/i, ["canopy", "stagelight", "umbrellasgreen", "lightstreet"]],
   [/baraat|sehra|groom/i, ["turban", "redcarpet"]],
   [/engage|ring|sagai|roka|nich?ay|nischit/i, ["rings", "ringhands"]],
   [/walima|reception|gala/i, ["stagewarm", "stage", "redcarpet", "darkchandelier"]],
   [/nikah/i, ["ringhands", "bridehands"]],
   [/phera|muhurth?am|wedding|vivah|shaadi|kanyadaan|varmala/i, ["couplehands", "mandapsky", "bridehands"]],
+  [/live|gig|acoustic|open mic|karaoke/i, ["guitar", "mic", "bandstage"]],
   [/after ?party|\bdj\b|concert|band/i, ["concert", "stagelight", "mirrorball"]],
   [/cocktail|drinks|toast/i, ["champagne", "lavendercocktail", "orangecocktail", "redcocktail"]],
-  [/tea|brunch|breakfast|picnic/i, ["cosmos", "bouquet", "diningroom", "litlane"]],
-  [/welcome|dinner|lunch|bhoj|feast|mocktail/i, ["treelights", "redcarpet", "canopy", "diningroom", "candlejars"]],
+  [/tea|brunch|breakfast|picnic/i, ["picnic", "coffee", "diningroom", "litlane"]],
+  [/welcome|dinner|lunch|bhoj|feast|mocktail/i, ["diningroom", "treelights", "kebabs", "candlejars", "canopy"]],
   [/farewell|send.?off|sunset/i, ["palmsunset", "oldtree", "hotairsunset"]],
   [/cake|cutting|candles/i, ["cake", "heartcake", "cupcakerow"]],
   [/puja|pooja|aarti|havan|griha|darshan/i, ["diyathali", "bell", "floating", "petalbowl", "diyamarigold"]],
   [/church|mass|vows|ceremony/i, ["glass", "westernring", "mandapsky", "vaulted"]],
-  [/keynote|talk|unveil|launch|show/i, ["stagelight", "concert"]],
+  [/bonfire|lohri/i, ["bonfire", "firepit"]],
+  [/match|innings|screening/i, ["stadium", "cricketball"]],
+  [/convocation|degree/i, ["gradlanterns", "library"]],
+  [/keynote|talk|unveil|launch|show/i, ["mic", "stagelight", "concert"]],
   [/firework|countdown|midnight/i, ["fireworks", "cityfireworks", "sparkler"]],
   [/gift/i, ["gifts", "silverbow"]],
 ];
@@ -279,24 +374,40 @@ export function album(card: Card): Album {
   const r = card.seed ? rngFrom(`photos${card.seed}`) : null;
   const mixed = <T,>(list: readonly T[]) => (r ? shuffled(list, r) : list);
   const solemn = isSolemn(card);
+  // a christening in the chapel scene is christian even if the words don't say so
+  const faith = `${card.occasion} ${card.world === "chapel" ? "church" : card.world === "mehfil" && /wedding|recep|engage/i.test(card.occasion) ? "nikah" : ""} ${card.template ?? ""}`;
+  const barred = BARRED.find(([re]) => re.test(faith))?.[1];
+  const toasts = TOASTS.test(card.occasion) && !/puja|ganesh|kids/i.test(faith);
+  // a birthday set in the city at night is not a children's party
+  const grown = /birthday/i.test(card.occasion) && ["skyline", "deco"].includes(card.world);
+  const fits = (id: PhotoId) => !(grown && /cake|balloons|teddy|plush/.test(id)) && (toasts || !DRINKS.test(id)) && !barred?.test(id);
+  const first = (table: [RegExp, readonly PhotoId[]][], words: string) => mixed(table.find(([re]) => re.test(words))?.[1] ?? []).filter(fits);
   const spare: readonly PhotoId[] = solemn ? QUIET : mixed<PhotoId>(["blossom2", "whiteroses", "bokeh", "cosmos", "treelights"]);
-  const scenery = mixed(solemn ? QUIET : WORLD_PHOTOS[card.world].filter((id) => !DRINKS.test(id) || TOASTS.test(card.occasion)));
+  const scenery = mixed(solemn ? QUIET : WORLD_PHOTOS[card.world].filter(fits));
   const take = (wish: readonly string[], or: readonly string[] = scenery): Shot => {
     const ref = wish.find((x) => !used.has(x)) ?? or.find((x) => !used.has(x)) ?? spare.find((x) => !used.has(x)) ?? wish[0] ?? or[0];
     used.add(ref);
     return shotOf(ref);
   };
-  const covers = solemn ? QUIET.slice(0, 6) : OWN_COVERS.find(([re, worlds]) => re.test(card.occasion) && worlds.includes(card.world))?.[2] ?? COVERS[card.world];
-  const hero = take([card.backdrop ?? (r ? mixed(covers)[0] : WORLD_PHOTOS[card.world][0])]);
+  const covers = solemn ? QUIET.slice(0, 6) : (OWN_COVERS.find(([re, worlds]) => re.test(card.occasion) && (!worlds || worlds.includes(card.world)))?.[2] ?? COVERS[card.world]).filter(fits);
+  const hero = take([card.backdrop ?? (r ? mixed(covers)[0] : covers.includes(WORLD_PHOTOS[card.world][0]) ? WORLD_PHOTOS[card.world][0] : covers[0])]);
   // pictures people chose are claimed first, so nothing picked for them repeats one
   for (const e of card.events) if (e.photo) used.add(e.photo);
   const events = card.events.map((e) => {
     if (e.photo) return shotOf(e.photo);
-    const wish = mixed(EVENT_PHOTOS.find(([re]) => re.test(e.name))?.[1] ?? []);
-    return take(card.world === "coast" ? wish.map((w) => SEA[w] ?? w) : wish);
+    const wish = first(EVENT_PHOTOS, e.name);
+    const at = first(VENUE_PHOTOS, e.where);
+    return take([...(card.world === "coast" ? wish.map((w) => SEA[w] ?? w) : wish), ...at]);
   });
-  const occasion = card.world === "chapel" && /wedding/i.test(card.occasion) ? "church" : `${card.occasion} ${card.template ?? ""}`;
-  const stand = mixed(OCCASION_PHOTOS.find(([re]) => re.test(occasion))?.[1] ?? []);
+  const occasion = card.world === "chapel" && /wedding/i.test(card.occasion) ? "church" : card.world === "coast" && /wedding/i.test(card.occasion) ? "destination" : grown ? "party" : `${card.occasion} ${card.template ?? ""}`;
+  const stand = first(OCCASION_PHOTOS, occasion);
+  const { venue, address, message, subtitle } = card.text;
+  // the scenes after the names: what the words mention, then what the day looks like, then the place
+  const place = solemn ? QUIET : [...first(VENUE_PHOTOS, occasion === "destination" && !/church|chapel/i.test(venue) ? "beach" : venue), ...first(VENUE_PHOTOS, address)];
+  const said = solemn ? QUIET : TOPICS.filter(([re]) => re.test(`${message} ${subtitle}`)).flatMap(([, ids]) => mixed(ids)).filter(fits);
+  const where = card.text.venue ? take([...place, ...scenery]) : null;
   const moments = card.photos.length ? card.photos.map(shotOf) : (card.events.length > 2 ? [0] : [0, 1]).map(() => take(stand));
-  return { hero, events, moments, message: take([]), date: take([]), close: take([]), venue: take([]) };
+  const couple = /wedding|reception|nikah|kalyanam/i.test(card.occasion);
+  const rest = solemn ? QUIET : couple ? [...scenery, ...stand] : [...stand, ...scenery];
+  return { hero, events, moments, message: take([...said, ...rest]), date: take(rest), close: take(rest), venue: where ?? take(place) };
 }

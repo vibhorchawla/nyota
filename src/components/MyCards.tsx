@@ -57,7 +57,7 @@ export default function MyCards() {
           <Link href={`/c/${m.id}`}><Thumb id={`mine-${m.id}-${m.at}`} card={m.card} width={300} /></Link>
           <div>
             <h2>{m.card.text.title}</h2>
-            <div className="row"><Link className="btn line small" href={`/create?card=${m.id}`}>Edit or send</Link><Link className="btn line small" href={`/c/${m.id}`}>Open</Link><button className="btn line small" onClick={() => remove(m)}>Delete</button></div>
+            <div className="row"><Link className="btn line small" href={`/studio?card=${m.id}`}>Edit or send</Link><Link className="btn line small" href={`/c/${m.id}`}>Open</Link><button className="btn line small" onClick={() => remove(m)}>Delete</button></div>
             <Replies m={m} />
           </div>
         </li>

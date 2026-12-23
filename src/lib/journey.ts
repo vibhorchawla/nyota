@@ -1,4 +1,4 @@
-import type { Card, DateBy, First, Journey, Note, Opener, Show, World } from "./card";
+import type { Card, DateBy, Design, First, Journey, Note, Opener, Show, World } from "./card";
 import { isSolemn } from "./photos";
 import { rngFrom, shuffled } from "./rng";
 
@@ -18,6 +18,61 @@ const OPENS: Record<World, readonly Opener[]> = {
   holi: ["powder", "balloons", "ribbon"],
   coast: ["ripple", "shutter", "envelope", "clouds", "mist"],
 };
+/** What the names can be written on in each scene, the likeliest first. */
+const SETS: Record<World, readonly Design[]> = {
+  palace: ["marble", "window", "gilt", "press", "magazine"],
+  garden: ["print", "press", "magazine", "letter", "stitch", "gilt"],
+  mehfil: ["window", "still", "gilt", "marble", "flames"],
+  diya: ["flames", "petals", "window", "gilt"],
+  mandap: ["petals", "marble", "brass", "gilt"],
+  chapel: ["press", "window", "marble", "magazine", "gilt"],
+  snow: ["frost", "letter", "still", "stitch", "gilt"],
+  party: ["balloons", "marquee", "magazine", "print", "news", "mask"],
+  clouds: ["blocks", "stitch", "print", "still", "letter"],
+  deco: ["gilt", "marquee", "mask", "magazine", "neon"],
+  skyline: ["marquee", "neon", "mask", "still", "magazine"],
+  holi: ["powder", "petals", "mask", "print"],
+  coast: ["sand", "print", "still", "press", "magazine"],
+};
+/** Occasions with things of their own. First match wins. */
+const OWN: [RegExp, readonly Design[]][] = [
+  [/memorial|condolence|prayer meet|remembrance|funeral/i, ["still", "press", "window"]],
+  [/house|griha/i, ["brass", "print", "petals", "letter"]],
+  [/diwali party|taash|poker/i, ["court", "marquee", "neon", "flames"]],
+  [/diwali|deepavali/i, ["flames", "petals", "window", "gilt"]],
+  [/navratri|durga|puja|ganesh|raksha|onam|pongal|sankranti|lohri/i, ["petals", "flames", "marble", "gilt"]],
+  [/holi/i, ["powder", "mask", "petals"]],
+  [/christmas/i, ["frost", "letter", "marquee", "stitch"]],
+  [/new year/i, ["marquee", "neon", "mask", "gilt"]],
+  [/baby|naming|newborn|christening/i, ["stitch", "blocks", "print", "letter"]],
+  [/graduat|congrat/i, ["news", "marquee", "magazine", "print", "mask"]],
+  [/launch|corporate/i, ["mask", "marquee", "neon", "magazine", "news"]],
+  [/farewell|retire/i, ["news", "print", "letter", "magazine", "still"]],
+  [/love|valentine/i, ["letter", "print", "magazine", "neon", "stitch"]],
+  [/thank|get well|mother|father/i, ["letter", "stitch", "press", "print"]],
+  [/anniversary/i, ["magazine", "press", "print", "letter", "gilt"]],
+  [/engage/i, ["print", "press", "magazine", "letter", "gilt"]],
+  [/match|sport|music|independence|republic|travel|voyage/i, ["mask", "marquee", "news", "print", "magazine"]],
+  [/pet|picnic|camp|halloween/i, ["print", "letter", "marquee", "magazine"]],
+  [/party|celebration/i, ["neon", "marquee", "magazine", "mask", "balloons"]],
+];
+const CHILDISH: readonly Design[] = ["balloons", "blocks"];
+
+/** Designs that belong to an occasion in its scene: nothing in wet sand without a sea, no neon at a wedding. */
+export function designsFor(card: Pick<Card, "occasion" | "world">): readonly Design[] {
+  const o = card.occasion;
+  const own = OWN.find(([re]) => re.test(o))?.[1];
+  const grown = /birthday/i.test(o) && ["skyline", "deco"].includes(card.world);
+  if (grown) return ["neon", "marquee", "magazine", "mask", "print"];
+  if (/birthday/i.test(o)) return card.world === "clouds" ? ["balloons", "blocks", "print"] : ["balloons", "marquee", "print", "magazine", "blocks"];
+  const list = own ?? SETS[card.world].filter((d) => !CHILDISH.includes(d) && !["neon", "marquee", "news", "mask", "powder", "brass"].includes(d));
+  return card.world === "coast" && !isSolemn(card) && /wedding|engage|love|anniversary|farewell|party|celebration/i.test(o) ? ["sand", ...list.filter((d) => d !== "sand")] : list;
+}
+export const newDesign = (card: Pick<Card, "occasion" | "world">, seed: number, not?: Design): Design => {
+  const list = designsFor(card).filter((d) => d !== not);
+  return shuffled(list.length ? list : designsFor(card), rngFrom(`look${seed}`))[0];
+};
+
 const FUN = /birthday|party|graduat|congrat|launch|event|new year|holi|reunion|farewell/i;
 const LOUD = /birthday|new year|diwali|graduat|congrat|launch|party/i;
 const CHILD = /birthday|baby|naming|holi/i;

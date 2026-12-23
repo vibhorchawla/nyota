@@ -58,7 +58,7 @@ describe("changing the way through", () => {
   const card = compose("Birthday party for Myra turning 5 on 20 February 2027", 5).card;
   it.each(["surprise me", "make it something new", "give it a different opening"])("%s", (say) => {
     const r = revise(card, say, 11);
-    expect(r.changed).toEqual(["a new opening and new reveals"]);
+    expect(r.changed).toEqual(["a new design, opening and reveals"]);
     expect(r.card.opener).not.toBe(card.opener);
     expect(r.card.text).toEqual(card.text);
   });

@@ -2,7 +2,7 @@
 
 Photographic video invitations and ecards from a prompt. Nyota (न्योता) is Hindi for an invitation.
 
-Describe an occasion and get a card that opens at a tap onto real photographs, with your names in gold and music to match. Edit anything, download it as an MP4, or send a link that opens at a tap and collects RSVPs.
+Describe an occasion and get a card that opens at a tap onto real photographs, with your names on or in something from the day itself: carved in marble, drawn in wet sand, lit in neon. Edit anything, download it as an MP4, or send a link that opens at a tap and collects RSVPs.
 
 ## Run it
 
@@ -23,10 +23,12 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 
 ## What's inside
 
+- **Two ways to start** (`/create`): from scratch, where a brief becomes four different designs, or from a template. Either way you approve a storyboard of every scene, or ask for changes, before the studio opens.
+- **22 designs** for the names: marble, marigold petals, letterpress, instant photo, wet sand, small flames, playing card, frosted glass, marquee, brass plate, toy blocks, embroidery, magazine, foil balloons, neon, newspaper and more (`src/lib/engine/designs.ts`). Which ones suit which occasion is set in `src/lib/journey.ts`.
 - **24 templates** for weddings, festivals, family events, birthdays and work.
 - **15 openings**: carved doors, wax-sealed envelope, velvet curtain, gilded gift, lotus, oil lamp, scroll, misted window, sparkler, thrown colour, balloons, camera shutter, still water, clouds and spotlights.
 - **A different path through every card**: 7 ways to reach the note, 9 to find the date, 5 to lay out functions or photos, in 3 orders. Each template has its own combination, and each prompt gets a fresh draw from what suits the occasion (`src/lib/journey.ts`). Memorials only get quiet ones.
-- **143 library photographs in 13 scenes**, drawn afresh for each new card and then fixed by its `seed`, so a sent card always looks the same. A card's own photos come first. Anything missing is filled to suit the occasion and each function (`src/lib/photos.ts`), and every picture can be swapped.
+- **173 library photographs in 13 scenes**, drawn afresh for each new card and then fixed by its `seed`, so a sent card always looks the same. A card's own photos come first. Gaps are filled by meaning: the venue's picture from its name, the note's from its words, each function's from what it is, and nothing from another faith (`src/lib/photos.ts`). The library can be searched, and every picture can be swapped.
 - **10 soundtracks**, composed in code, and 7 lettering sets.
 - **Studio**: chat-style changes, hand editing, up to six photos, a picture for each function, Surprise me, Shuffle library photos, your own song, recorded voice, undo, three sizes.
 - **MP4 export** at 1080 px and 30 fps, encoded on the visitor's device with WebCodecs.
@@ -61,6 +63,7 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 | `src/lib/engine/` | The film. `draw(ctx, t)` depends only on time, so preview, guest page and MP4 match |
 | `src/lib/audio/` | Composes the soundtrack in a worker |
 | `src/lib/composer.ts` | Built-in designer |
+| `src/lib/directions.ts` | Four different designs for one brief |
 | `src/lib/server/` | AI providers, storage, rate limits |
 | `src/app/api/` | HTTP routes |
 

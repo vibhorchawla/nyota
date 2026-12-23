@@ -4,7 +4,7 @@ import { clamp, easeOut, gilt, span, type Ctx } from "./paint";
 /** Scripts the Latin faces lack fall through to these, then to the system. */
 const FALLBACK = `"Tiro Devanagari Hindi","Amiri","Noto Serif Telugu","Noto Serif Tamil","Noto Serif Bengali","Noto Serif Gurmukhi","Nirmala UI",serif`;
 
-type Face = { family: string; weight: number; size: number; caps?: boolean; track?: number; wide?: boolean };
+export type Face = { family: string; weight: number; size: number; caps?: boolean; track?: number; wide?: boolean };
 type Role = "display" | "script" | "body";
 
 export const FACES: Record<FontSet, Record<Role, Face>> = {
@@ -48,9 +48,9 @@ export const FACES: Record<FontSet, Record<Role, Face>> = {
 export const cssFont = (f: Face, px: number | string) => `${f.weight} ${typeof px === "number" ? Math.round(px * 10) / 10 : px}px "${f.family}",${FALLBACK}`;
 
 /** Canvas does not wait for web fonts, so load every face with the glyphs it will need. */
-export async function loadFaces(set: FontSet, text: string) {
+export async function loadFaces(set: FontSet, text: string, more: Face[] = []) {
   if (typeof document === "undefined" || !document.fonts) return;
-  const faces = Object.values(FACES[set]);
+  const faces = [...Object.values(FACES[set]), ...more];
   const jobs = [
     ...faces.map((f) => document.fonts.load(`${f.weight} 40px "${f.family}"`, text + "&0123456789")),
     document.fonts.load(`400 40px "Tiro Devanagari Hindi"`, text),
@@ -79,6 +79,8 @@ export type TextItem = {
   h: number;
   gap: number;
   alpha: number;
+  /** Set against x=0 instead of centred on it. */
+  left?: boolean;
 };
 export type DrawItem = { kind: "draw"; h: number; gap: number; delay: number; draw: (ctx: Ctx, age: number) => void };
 export type Item = TextItem | DrawItem;
@@ -86,6 +88,9 @@ export type Item = TextItem | DrawItem;
 type Spec = {
   text: string;
   role: Role;
+  /** A face from outside the card's own set. */
+  face?: Face;
+  left?: boolean;
   size: number;
   fill: Fill;
   effect?: Effect;
@@ -99,7 +104,7 @@ type Spec = {
   alpha?: number;
 };
 
-function setFont(ctx: Ctx, face: Face, px: number) {
+export function setFont(ctx: Ctx, face: Face, px: number) {
   ctx.font = cssFont(face, px);
   const c = ctx as Ctx & { letterSpacing?: string; fontStretch?: string };
   if ("letterSpacing" in c) c.letterSpacing = `${(face.track ?? 0) * px}px`;
@@ -124,7 +129,7 @@ function wrap(ctx: Ctx, text: string, max: number): string[] {
 
 /** Fit, wrap and balance a run of text once; drawing it per frame is then cheap. */
 export function layout(ctx: Ctx, set: FontSet, s: Spec): TextItem {
-  const base = FACES[set][s.role];
+  const base = s.face ?? FACES[set][s.role];
   const plain = PLAIN.test(s.text);
   const face: Face = { ...base, track: plain ? (s.track ?? base.track) : 0 };
   const text = s.caps && plain ? s.text.toUpperCase() : s.text;
@@ -179,7 +184,7 @@ export function layout(ctx: Ctx, set: FontSet, s: Spec): TextItem {
     return line;
   });
   return {
-    kind: "text", lines: made, face, size, lead, fill: s.fill, effect, rtl, alpha: s.alpha ?? 1,
+    kind: "text", lines: made, left: s.left, face, size, lead, fill: s.fill, effect, rtl, alpha: s.alpha ?? 1,
     delay: s.delay ?? 0, h: made.length * lead, gap: s.gap ?? 0,
   };
 }
@@ -196,6 +201,8 @@ export function drawText(ctx: Ctx, it: TextItem, age: number) {
   const base = ctx.globalAlpha * it.alpha;
   for (const l of it.lines) {
     const x0 = -l.width / 2;
+    ctx.save();
+    if (it.left) ctx.translate(-x0, 0);
     const y = l.y + it.lead * 0.76;
     ctx.fillStyle = it.fill.foil
       ? gilt(ctx, it.fill.foil, x0, y - it.size, x0 + l.width, y + it.size * 0.4, span(t, 1.1, 2.7))
@@ -211,7 +218,7 @@ export function drawText(ctx: Ctx, it: TextItem, age: number) {
       });
     } else if (it.effect === "wipe") {
       const p = span(t, l.at, l.at + 0.5 + l.width / 900);
-      if (p <= 0) continue;
+      if (p <= 0) { ctx.restore(); continue; }
       const reach = l.width + it.size;
       const px = x0 - it.size * 0.5 + reach * easeOut(p) ** 0.9;
       ctx.save();
@@ -241,6 +248,7 @@ export function drawText(ctx: Ctx, it: TextItem, age: number) {
       ctx.textAlign = "center";
       ctx.fillText(l.text, 0, y + (1 - easeOut(p)) * 18);
     }
+    ctx.restore();
   }
   ctx.restore();
 }

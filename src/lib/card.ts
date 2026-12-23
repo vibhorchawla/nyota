@@ -72,6 +72,32 @@ export const SHOWS = {
 /** What comes first after the names. */
 export const FIRSTS = { note: "the note, then the date", date: "the date, then the note", shows: "the functions, then the date and the note" } as const;
 
+/** What the names are written on or made of, and what the rest of the card is set on. */
+export const DESIGNS = {
+  marble: "gilded names carved into a marble ledge below the view (palaces, royal weddings)",
+  window: "a dark carved stone screen with one arched window on the view (nikah, nights, mosques)",
+  petals: "names spelled in marigold petals on temple stone under a garland (South Indian weddings, puja)",
+  press: "a letterpress cotton card lying on linen (church weddings, understated invitations)",
+  print: "an instant photo on a wooden table, captioned by hand (engagement, save the date)",
+  sand: "names written in wet sand as the sea comes in (beach weddings, holidays)",
+  gilt: "gold lettering hung over the photograph (receptions, galas)",
+  flames: "names written in small flames in the dark (Diwali, prayer)",
+  court: "a court playing card dealt onto green baize (card nights, games)",
+  powder: "giant letters filled with coloured powder on white (Holi, colourful parties)",
+  still: "the photograph left almost alone, with small quiet lettering (memorials, moonlit greetings)",
+  frost: "a finger writing on fogged winter glass (Christmas, monsoon, cosy)",
+  marquee: "a cinema letter board edged with light bulbs (New Year, film nights, shows)",
+  brass: "an engraved brass nameplate on a garlanded front door (housewarming)",
+  blocks: "wooden toy blocks on a shelf (baby shower, young children)",
+  stitch: "embroidery in a wooden hoop (naming ceremony, handmade, family)",
+  magazine: "a magazine cover (anniversaries, fashion, anyone with a good portrait)",
+  balloons: "shiny foil letter balloons (birthdays)",
+  neon: "a neon sign on a brick wall (grown-up birthdays, bars, late nights)",
+  letter: "a handwritten letter with a photo taped to it (love notes, thank-yous)",
+  mask: "huge letters that are windows on to the picture (launches, design, business)",
+  news: "the front page of a newspaper (graduation, big news, farewells)",
+} as const;
+
 export const PARTICLES = {
   petals: "drifting rose petals",
   marigold: "drifting marigold petals",
@@ -131,6 +157,7 @@ export type Show = keyof typeof SHOWS;
 export type First = keyof typeof FIRSTS;
 /** What the guest does between the names and the reply. */
 export type Journey = { note: Note; date: DateBy; shows: Show; first: First };
+export type Design = keyof typeof DESIGNS;
 export type Particle = keyof typeof PARTICLES;
 export type Frame = keyof typeof FRAMES;
 export type FontSet = keyof typeof FONTS;
@@ -163,6 +190,7 @@ export type Card = {
   format: Format;
   world: World;
   opener: Opener;
+  design: Design;
   particle: Particle;
   frame: Frame;
   font: FontSet;
@@ -339,6 +367,7 @@ export function sanitizeCard(input: unknown, base: Card): Card {
     format: pick(c.format, FORMATS, base.format),
     world: pick(c.world, WORLDS, base.world),
     opener: pick(c.opener, OPENERS, base.opener),
+    design: pick(c.design, DESIGNS, base.design),
     particle: pick(c.particle, PARTICLES, base.particle),
     frame: pick(c.frame, FRAMES, base.frame),
     font: pick(c.font, FONTS, base.font),
@@ -393,6 +422,7 @@ export function monogramOf(title: string): string {
 }
 /**
  * Read a whole card back from JSON, which drops empty fields. Anything missing stays
- * missing, so a card never picks up the base card's picture, voice or song.
+ * missing, so a card never picks up the base card's picture, voice or song. Cards saved
+ * before there were designs all had gold lettering.
  */
-export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ backdrop: undefined, voice: undefined, song: undefined, ...obj(input) }, base);
+export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", backdrop: undefined, voice: undefined, song: undefined, ...obj(input) }, base);

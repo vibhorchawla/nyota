@@ -18,6 +18,6 @@ export default function Draft() {
     });
     return () => clearTimeout(id);
   }, []);
-  if (card) return <Guest id="draft" card={card} to="" sample={{ label: "Close preview", onClick: () => { window.close(); setTimeout(() => router.push("/create"), 200); } }} />;
+  if (card) return <Guest id="draft" card={card} to="" sample={{ label: "Close preview", onClick: () => { window.close(); setTimeout(() => router.push("/studio"), 200); } }} />;
   return <main className="studio-wait"><Logo /><p>{card === undefined ? "Opening your card…" : <>There&apos;s no card to preview in this browser. <Link href="/create">Make one</Link></>}</p></main>;
 }

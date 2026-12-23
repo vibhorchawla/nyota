@@ -9,7 +9,8 @@ import Stage from "./Stage";
 import DateReveal from "./DateReveal";
 import NoteReveal from "./NoteReveal";
 import Shows from "./Shows";
-import { Countdown, lookOf, Photo, Prints, Scene } from "./Story";
+import { groundOf, LOOKS } from "@/lib/engine/designs";
+import { Countdown, Inlay, lookOf, Photo, Prints, Scene } from "./Story";
 
 const HOW: Record<Opener, string> = {
   doors: "Tap the seal to open the doors", envelope: "Tap the seal to open", curtain: "Tap the jewel to draw the curtain", ribbon: "Tap the jewel to untie", bloom: "Touch the lotus", flame: "Touch the flame",
@@ -64,12 +65,16 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
     const ics = calendarFile(card, location.origin + location.pathname);
     if (ics) save(new Blob([ics], { type: "text/calendar" }), fileName(card, "ics"));
   };
+  const ground = groundOf(card);
+  const inlaid = !!ground && LOOKS[card.design].inset !== "low";
+  // fireworks and lamps need the dark, so on a pale card they keep the photograph
+  const dim = !!ground && !ground.dark && ["rocket", "lamps"].includes(card.journey.date);
   const own = pics.moments.filter((m) => m.own);
   const parts = {
     note: t.message && <NoteReveal card={card} shot={pics.message} />,
     date: t.date && (
-      <Scene className="date">
-        <Photo shot={pics.date} />
+      <Scene className={`date${dim ? " dim" : ""}`}>
+        {(!ground || dim) && <Photo shot={pics.date} />}
         <div className="mid">
           <DateReveal card={card} onDone={() => setDated(true)} done={isSolemn(card) ? "Please join us on this day" : "Keep this day for us"} />
           <div className="after" data-on={dated || undefined}>
@@ -83,12 +88,13 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
     shows: <>
       {card.events.length > 0 && <Shows card={card} items={card.events.map((e, i) => ({ shot: pics.events[i], name: e.name, lines: [e.when, e.where].filter(Boolean) }))} />}
       {own.length > 0 && (card.events.length || own.length < 2 || card.journey.shows === "full"
-        ? <Scene className="album" style={{ backgroundImage: `url(${own[0].src})` }}><Prints shots={own} />{own.length > 1 && <p>Tap the photo for the next one</p>}</Scene>
+        ? <Scene className="album" style={ground ? undefined : { backgroundImage: `url(${own[0].src})` }}><Prints shots={own} />{own.length > 1 && <p>Tap the photo for the next one</p>}</Scene>
         : <Shows card={card} items={own.map((shot) => ({ shot, name: "", lines: [] }))} />)}
     </>,
   };
+  const where = <><h2>{t.venue || "The venue"}</h2>{t.address && <p>{t.address}</p>}<a className="plain" href={mapsUrl(card)} target="_blank" rel="noreferrer">Get directions</a></>;
   return (
-    <main className="guest" style={lookOf(card)}>
+    <main className="guest" style={lookOf(card)} data-ground={ground?.kind} data-tone={ground ? (ground.dark ? "dark" : "light") : undefined}>
       <section className="front" ref={front}>
         <Stage ref={player} card={card} width="fill" front gate sound={sound} onState={setSt}
           label={`${card.occasion} card: ${[t.title, t.subtitle, t.message, t.date, t.time, place].filter(Boolean).join(". ")}`} />
@@ -102,14 +108,13 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
 
       {opened && <div className="story" id="story">
         {ORDER[card.journey.first].map((k) => <Fragment key={k}>{parts[k]}</Fragment>)}
-        {place && <Scene className="event-shot venue">
+        {place && (inlaid ? <Inlay card={card} shot={pics.venue} flip={card.events.length % 2 === 1}>{where}</Inlay> : <Scene className="event-shot venue">
           <Photo shot={pics.venue} />
-          <div className="caption"><h2>{t.venue || "The venue"}</h2>{t.address && <p>{t.address}</p>}
-            <a className="plain" href={mapsUrl(card)} target="_blank" rel="noreferrer">Get directions</a></div>
-        </Scene>}
+          <div className="caption">{where}</div>
+        </Scene>)}
 
         <Scene className="reply">
-          <Photo shot={own.length || !pics.moments[0] ? pics.close : pics.moments[0]} />
+          {!ground && <Photo shot={own.length || !pics.moments[0] ? pics.close : pics.moments[0]} />}
           <div className="letter">
             {state === "sent" ? <p className="thanks" role="status">{sample ? "This is a sample card, so nothing was sent. On your own card, this reply would reach you." : `Thank you, ${name}. Your note is on its way.`}</p> : (
               <form onSubmit={reply}>
