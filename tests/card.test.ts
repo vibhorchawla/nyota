@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contrast, mix, parseDate, sanitizeCard } from "@/lib/card";
+import { contrast, mix, parseDate, restoreCard, sanitizeCard } from "@/lib/card";
 import { TEMPLATES } from "@/lib/templates";
 
 const base = TEMPLATES[0].card;
@@ -22,4 +22,12 @@ it("reads dates", () => {
 it("ships valid templates with unique ids", () => {
   expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
   for (const t of TEMPLATES) expect(sanitizeCard(t.card, base).text, t.id).toEqual(t.card.text);
+});
+
+it("does not give a saved card the base card's cover when it has none of its own", () => {
+  const base = TEMPLATES[0].card;
+  const saved = JSON.parse(JSON.stringify({ ...base, backdrop: undefined, seed: 42 }));
+  expect(restoreCard(saved, base).backdrop).toBeUndefined();
+  expect(restoreCard(saved, base).seed).toBe(42);
+  expect(restoreCard("nonsense", base).text.title).toBe(base.text.title);
 });

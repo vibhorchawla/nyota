@@ -24,12 +24,13 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 ## What's inside
 
 - **24 templates** for weddings, festivals, family events, birthdays and work.
-- **6 openings**: carved doors with a wax seal, a sealed envelope, a velvet curtain, a gilded gift, a lotus and an oil lamp.
-- **72 library photographs in 13 scenes.** A card's own photos come first. Anything missing is filled to suit the occasion and each function (`src/lib/photos.ts`), and every picture can be swapped.
+- **15 openings**: carved doors, wax-sealed envelope, velvet curtain, gilded gift, lotus, oil lamp, scroll, misted window, sparkler, thrown colour, balloons, camera shutter, still water, clouds and spotlights.
+- **A different path through every card**: 7 ways to reach the note, 9 to find the date, 5 to lay out functions or photos, in 3 orders. Each template has its own combination, and each prompt gets a fresh draw from what suits the occasion (`src/lib/journey.ts`). Memorials only get quiet ones.
+- **143 library photographs in 13 scenes**, drawn afresh for each new card and then fixed by its `seed`, so a sent card always looks the same. A card's own photos come first. Anything missing is filled to suit the occasion and each function (`src/lib/photos.ts`), and every picture can be swapped.
 - **10 soundtracks**, composed in code, and 7 lettering sets.
-- **Studio**: chat-style changes, hand editing, up to six photos, a picture for each function, your own song, recorded voice, undo, three sizes.
+- **Studio**: chat-style changes, hand editing, up to six photos, a picture for each function, Surprise me, Shuffle library photos, your own song, recorded voice, undo, three sizes.
 - **MP4 export** at 1080 px and 30 fps, encoded on the visitor's device with WebCodecs.
-- **Guest page**: tap to open, touch to read the note, rub gold leaf off the date, full-screen functions, photo stack, countdown, map, calendar file, RSVP, personalised links (`?to=The Sharma family`), link preview image. `/demo/<template>` shows any template this way.
+- **Guest page**: tap to open, then the card's own reveals by touch (each also has a plain button), countdown, map, calendar file, RSVP, personalised links (`?to=The Sharma family`), link preview image. `/demo/<template>` shows any template this way.
 
 ## Pictures
 

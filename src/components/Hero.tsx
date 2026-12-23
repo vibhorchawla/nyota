@@ -13,7 +13,7 @@ const TRY = [
   ["Fifth birthday", "Myra is turning 5 on 20 March, 4 pm at Jumping Jacks. Balloons and lots of confetti."],
   ["Diwali wishes", "Happy Diwali from the Sharma family. Deep purple, diyas, santoor music."],
 ];
-const DECK = ["rang-mahal", "velvet-hour", "kalyanam", "noor", "deep-utsav", "rose-gate"].map((id) => templateById(id)!);
+const DECK = ["rang-mahal", "balloon-room", "noor", "gulaal", "diwali-soiree", "rose-gate"].map((id) => templateById(id)!);
 const HEROES = DECK.map((t) => album(t.card).hero);
 
 export default function Hero() {

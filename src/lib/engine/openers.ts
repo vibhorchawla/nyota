@@ -1,5 +1,6 @@
 import { alpha, contrast, luminance, mix, type Card, type Opener } from "../card";
 import { shotOf } from "../photos";
+import { balloons, clouds, mist, powder, ripple, scroll, shutter, sparkler, spotlight, type Tools } from "./openers-more";
 import { canvas, clamp, ease, easeOut, foil, lerp, light, span, sprite, TAU, vgrad, type Ctx } from "./paint";
 import { buildPlate, loadImage, soften, type Picture, type Plate, type Stage } from "./photo";
 
@@ -17,7 +18,7 @@ export type OpenerStage = {
   flood: (open: number) => number;
 };
 
-type Texture = "velvet" | "satin" | "paper" | "brooch" | "gem" | "jaal";
+type Texture = "velvet" | "satin" | "paper" | "brooch" | "gem" | "jaal" | "drops" | "powder1" | "powder2" | "balloon" | "cloud1" | "cloud2";
 const NEEDS: Record<Opener, { tex: Texture[]; photos: string[] }> = {
   doors: { tex: ["brooch", "gem"], photos: ["door3"] },
   envelope: { tex: ["paper", "jaal"], photos: [] },
@@ -25,10 +26,20 @@ const NEEDS: Record<Opener, { tex: Texture[]; photos: string[] }> = {
   ribbon: { tex: ["jaal", "paper", "satin", "brooch", "gem"], photos: [] },
   bloom: { tex: [], photos: ["lotusbud", "lotus"] },
   flame: { tex: [], photos: ["diyaflame"] },
+  scroll: { tex: ["paper", "jaal", "satin"], photos: [] },
+  mist: { tex: ["drops"], photos: [] },
+  sparkler: { tex: [], photos: ["sparkler", "candlesparks"] },
+  powder: { tex: ["powder1", "powder2", "paper"], photos: [] },
+  balloons: { tex: ["balloon", "paper"], photos: [] },
+  shutter: { tex: [], photos: [] },
+  ripple: { tex: [], photos: [] },
+  clouds: { tex: ["cloud1", "cloud2"], photos: [] },
+  spotlight: { tex: ["velvet"], photos: [] },
 };
 export type Kit = { tex: Partial<Record<Texture, Picture>>; photos: Record<string, Picture>; seal: Picture | null };
-export async function loadKit(opener: Opener, small: boolean): Promise<Kit> {
-  const need = NEEDS[opener];
+export async function loadKit(card: Card, small: boolean): Promise<Kit> {
+  // of two photographs that would do, each card keeps to one
+  const need = card.opener === "sparkler" ? { tex: [], photos: [NEEDS.sparkler.photos[(card.seed ?? 0) % 2]] } : NEEDS[card.opener];
   const all = async (names: string[], src: (n: string) => string) => {
     const got: Record<string, Picture> = {};
     await Promise.all(names.map(async (n) => {
@@ -176,7 +187,21 @@ export function buildOpener(card: Card, st: Stage, kit: Kit, hero: Plate, font: 
     ctx.restore();
   };
 
+  const tools: Tools = { cx, tall, warm, gold, stuff, px, seal, foot, names, tinted, iris, under };
   switch (card.opener) {
+    case "scroll": return scroll(card, st, kit, hero, tools);
+    case "mist": return mist(card, st, kit, hero, tools);
+    case "powder": return powder(card, st, kit, tools);
+    case "balloons": return balloons(card, st, kit, tools);
+    case "shutter": return shutter(card, st, tools);
+    case "ripple": return ripple(card, st, hero, tools);
+    case "clouds": return clouds(card, st, kit, tools);
+    case "spotlight": return spotlight(card, st, kit, tools);
+    case "sparkler": {
+      const lit = sparkler(card, st, kit, tools);
+      if (lit) return lit;
+      break;
+    }
     case "doors": {
       const im = kit.photos.door3;
       if (!im) break;

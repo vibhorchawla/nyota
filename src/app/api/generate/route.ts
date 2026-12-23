@@ -1,4 +1,4 @@
-import { sanitizeCard, type Card } from "@/lib/card";
+import { restoreCard, type Card } from "@/lib/card";
 import { design } from "@/lib/server/designer";
 import { body, fail, limited } from "@/lib/server/http";
 import { TEMPLATES } from "@/lib/templates";
@@ -10,6 +10,6 @@ export async function POST(req: Request) {
   const b = await body(req, 60_000);
   const prompt = typeof b?.prompt === "string" ? b.prompt.trim().slice(0, 2000) : "";
   if (prompt.length < 2) return fail(400, "Tell us a little about the card first.");
-  const current: Card | null = b?.card ? sanitizeCard(b.card, TEMPLATES[0].card) : null;
+  const current: Card | null = b?.card ? restoreCard(b.card, TEMPLATES[0].card) : null;
   return Response.json(await design(prompt, current, typeof b?.provider === "string" ? b.provider : undefined));
 }

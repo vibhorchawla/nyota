@@ -1,4 +1,4 @@
-import { sanitizeCard } from "@/lib/card";
+import { restoreCard } from "@/lib/card";
 import { body, fail, limited } from "@/lib/server/http";
 import { getCard, owns, removeCard, savePoster, updateCard } from "@/lib/server/store";
 import { TEMPLATES } from "@/lib/templates";
@@ -16,7 +16,7 @@ export async function PUT(req: Request, ctx: Ctx) {
   if (limited(req, "publish", 40)) return fail(429, "Please wait a few minutes before updating again.");
   const b = await body(req, 8_000_000);
   if (!b?.card) return fail(413, "This card is too large to publish. Try fewer or smaller photos.");
-  await updateCard(p, sanitizeCard(b.card, TEMPLATES[0].card));
+  await updateCard(p, restoreCard(b.card, TEMPLATES[0].card));
   await savePoster(p.id, b.poster);
   return Response.json({ id: p.id });
 }

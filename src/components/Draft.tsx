@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { sanitizeCard, type Card } from "@/lib/card";
+import { restoreCard, type Card } from "@/lib/card";
 import { loadPreview } from "@/lib/mine";
 import { TEMPLATES } from "@/lib/templates";
 import Guest from "./Guest";
@@ -14,7 +14,7 @@ export default function Draft() {
   useEffect(() => {
     const id = setTimeout(() => {
       const d = loadPreview();
-      setCard(d && sanitizeCard(d, TEMPLATES[0].card));
+      setCard(d && restoreCard(d, TEMPLATES[0].card));
     });
     return () => clearTimeout(id);
   }, []);

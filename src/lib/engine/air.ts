@@ -8,7 +8,7 @@ import { soften, type Stage } from "./photo";
  */
 type Piece = { x: number; y: number; z: number; size: number; speed: number; sway: number; spin: number; phase: number; img: HTMLCanvasElement; a: number };
 
-function petal(color: string, seed: number, blunt: boolean): HTMLCanvasElement {
+export function petal(color: string, seed: number, blunt: boolean): HTMLCanvasElement {
   const S = 160;
   const [c, x] = canvas(S, S);
   const r = rngFrom(seed);

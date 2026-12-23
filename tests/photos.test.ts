@@ -33,7 +33,12 @@ describe("album", () => {
     }
   });
   it("matches functions to what they are", () => {
-    expect(album(wedding).events.map((s) => s.key)).toEqual(["mehndi", "canopy", "couplehands"]);
+    for (let seed = 1; seed < 40; seed++) {
+      const [mehendi, sangeet, pheras] = album({ ...wedding, seed }).events.map((s) => s.key);
+      expect(["mehndi", "henna"]).toContain(mehendi);
+      expect(["canopy", "stagelight", "umbrellasgreen", "lightstreet"]).toContain(sangeet);
+      expect(["couplehands", "mandapsky", "bridehands"]).toContain(pheras);
+    }
   });
   it("uses the maker's photos instead of stand-ins", () => {
     const a = album({ ...wedding, photos: [mine, mine + "B"] });
@@ -47,8 +52,14 @@ describe("album", () => {
     expect(a.events[1].src).toBe(mine);
   });
   it("keeps cheerful stand-ins away from a memorial", () => {
-    const { card } = compose("Prayer meet for Harish Menon, 17 January 2027");
-    expect(album(card).moments.map((s) => s.key)).toEqual(["whitelotus", "whiteroses"]);
+    const quiet = ["seaofclouds", "stilllake", "pinksea", "onecandle", "pillarcandle", "blueboat", "oldtree", "autumnlake", "glasscandle", "frangipani", "whitelotus", "whiteroses"];
+    for (let seed = 1; seed < 40; seed++) for (const s of all(compose("Prayer meet for Harish Menon, 17 January 2027", seed).card)) expect(quiet).toContain(s.key);
+  });
+  it("draws different pictures for different cards, and the same ones for the same card", () => {
+    const sets = Array.from({ length: 20 }, (_, i) => all({ ...wedding, backdrop: undefined, seed: i + 1 }).map((s) => s.key).join());
+    expect(new Set(sets).size).toBe(20);
+    expect(new Set(sets.map((s) => s.split(",")[0])).size).toBeGreaterThan(4);
+    expect(all({ ...wedding, seed: 7 })).toEqual(all({ ...wedding, seed: 7 }));
   });
 });
 

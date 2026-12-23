@@ -1,20 +1,11 @@
 import { alpha, mix } from "../card";
+import { rngFrom } from "../rng";
+
+export { rngFrom };
 
 export type Ctx = CanvasRenderingContext2D;
-export type Rng = () => number;
 export const TAU = Math.PI * 2;
 
-export function rngFrom(seed: number | string): Rng {
-  let a = typeof seed === "number" ? seed >>> 0 : 2166136261;
-  if (typeof seed === "string") for (const ch of seed) a = Math.imul(a ^ ch.charCodeAt(0), 16777619) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 export const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const ease = (t: number) => {

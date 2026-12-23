@@ -1,16 +1,22 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Card, Opener } from "@/lib/card";
 import { calendarFile, fileName, mapsUrl, placeOf, save, startOf } from "@/lib/invite";
-import { album } from "@/lib/photos";
+import { album, isSolemn } from "@/lib/photos";
 import type { Player, PlayerState } from "@/lib/player";
 import Stage from "./Stage";
-import { Countdown, Lens, lookOf, Photo, Prints, Scene, Scratch } from "./Story";
+import DateReveal from "./DateReveal";
+import NoteReveal from "./NoteReveal";
+import Shows from "./Shows";
+import { Countdown, lookOf, Photo, Prints, Scene } from "./Story";
 
 const HOW: Record<Opener, string> = {
   doors: "Tap the seal to open the doors", envelope: "Tap the seal to open", curtain: "Tap the jewel to draw the curtain", ribbon: "Tap the jewel to untie", bloom: "Touch the lotus", flame: "Touch the flame",
+  scroll: "Break the seal to unroll it", mist: "Wipe the window", sparkler: "Touch the sparkler", powder: "Throw the colour", balloons: "Let the balloons go", shutter: "Tap to open the lens", ripple: "Touch the water", clouds: "Part the clouds", spotlight: "Bring up the lights",
 };
+
+const ORDER = { note: ["note", "date", "shows"], date: ["date", "note", "shows"], shows: ["shows", "date", "note"] } as const;
 
 /** What someone sees when they open a card. `sample` shows the same thing without storing a reply. */
 export default function Guest({ id, card, to, sample }: { id: string; card: Card; to: string; sample?: { label: string; href?: string; onClick?: () => void } }) {
@@ -59,6 +65,28 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
     if (ics) save(new Blob([ics], { type: "text/calendar" }), fileName(card, "ics"));
   };
   const own = pics.moments.filter((m) => m.own);
+  const parts = {
+    note: t.message && <NoteReveal card={card} shot={pics.message} />,
+    date: t.date && (
+      <Scene className="date">
+        <Photo shot={pics.date} />
+        <div className="mid">
+          <DateReveal card={card} onDone={() => setDated(true)} done={isSolemn(card) ? "Please join us on this day" : "Keep this day for us"} />
+          <div className="after" data-on={dated || undefined}>
+            {t.time && <p className="time">{t.time}</p>}
+            {!isSolemn(card) && <Countdown card={card} />}
+            {startOf(card) && <button className="plain" onClick={calendar}>Add to calendar</button>}
+          </div>
+        </div>
+      </Scene>
+    ),
+    shows: <>
+      {card.events.length > 0 && <Shows card={card} items={card.events.map((e, i) => ({ shot: pics.events[i], name: e.name, lines: [e.when, e.where].filter(Boolean) }))} />}
+      {own.length > 0 && (card.events.length || own.length < 2 || card.journey.shows === "full"
+        ? <Scene className="album" style={{ backgroundImage: `url(${own[0].src})` }}><Prints shots={own} />{own.length > 1 && <p>Tap the photo for the next one</p>}</Scene>
+        : <Shows card={card} items={own.map((shot) => ({ shot, name: "", lines: [] }))} />)}
+    </>,
+  };
   return (
     <main className="guest" style={lookOf(card)}>
       <section className="front" ref={front}>
@@ -73,30 +101,7 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
       {sample && (sample.href ? <Link className="use" href={sample.href}>{sample.label}</Link> : <button className="use" onClick={sample.onClick}>{sample.label}</button>)}
 
       {opened && <div className="story" id="story">
-        {t.message && <Lens shot={pics.message}><p>{t.message}</p></Lens>}
-
-        {t.date && <Scene className="date">
-          <Photo shot={pics.date} />
-          <div className="mid">
-            <h2>{dated ? "Keep this day for us" : "Rub the gold to find the date"}</h2>
-            <Scratch card={card} onDone={() => setDated(true)} />
-            <div className="after" data-on={dated || undefined}>
-              {t.time && <p className="time">{t.time}</p>}
-              <Countdown card={card} />
-              {startOf(card) && <button className="plain" onClick={calendar}>Add to calendar</button>}
-            </div>
-          </div>
-        </Scene>}
-
-        {card.events.map((e, i) => (
-          <Scene className="event-shot" key={i}>
-            <Photo shot={pics.events[i]} />
-            <div className="caption"><h2>{e.name}</h2>{e.when && <p>{e.when}</p>}{e.where && <p>{e.where}</p>}</div>
-          </Scene>
-        ))}
-
-        {own.length > 0 && <Scene className="album" style={{ backgroundImage: `url(${own[0].src})` }}><Prints shots={own} />{own.length > 1 && <p>Tap the photo for the next one</p>}</Scene>}
-
+        {ORDER[card.journey.first].map((k) => <Fragment key={k}>{parts[k]}</Fragment>)}
         {place && <Scene className="event-shot venue">
           <Photo shot={pics.venue} />
           <div className="caption"><h2>{t.venue || "The venue"}</h2>{t.address && <p>{t.address}</p>}

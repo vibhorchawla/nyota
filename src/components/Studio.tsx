@@ -2,14 +2,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  FONTS, FORMATS, FRAMES, lightCard, MAX_PHOTOS, monogramOf, MUSIC, OPENERS, PARTICLES, sanitizeCard, TEXT_LIMITS, WORLDS,
-  type Card, type Format, type Palette, type TextKey, type World,
+  DATES, FIRSTS, FONTS, FORMATS, FRAMES, lightCard, MAX_PHOTOS, monogramOf, MUSIC, NOTES, OPENERS, PARTICLES, restoreCard, sanitizeCard, SHOWS, TEXT_LIMITS, WORLDS,
+  type Card, type Format, type Journey, type Palette, type TextKey, type World,
 } from "@/lib/card";
 import { worldPalette } from "@/lib/composer";
+import { newJourney } from "@/lib/journey";
 import { shrinkImage, shrinkSong } from "@/lib/media";
 import { loadDraft, myCards, saveDraft, savePreview } from "@/lib/mine";
 import { album, isPhoto, shotOf, WORLD_PHOTOS } from "@/lib/photos";
 import type { Player, PlayerState } from "@/lib/player";
+import { newSeed } from "@/lib/rng";
 import { templateById, TEMPLATES } from "@/lib/templates";
 import Logo from "./Logo";
 import PhotoPicker from "./PhotoPicker";
@@ -19,7 +21,7 @@ import Stage from "./Stage";
 type Abilities = { text: { id: string; label: string; model: string }[]; image: { id: string; label: string }[]; voice: boolean };
 type Line = { who: "you" | "nyota"; text: string; by?: string; warn?: string };
 export type Owner = { id: string; key: string } | null;
-const TABS = ["Describe", "Words", "Photos", "Look", "Sound"] as const;
+const TABS = ["Describe", "Words", "Photos", "Reveals", "Look", "Sound"] as const;
 type Tab = (typeof TABS)[number];
 
 const LABEL: Record<TextKey, string> = {
@@ -29,7 +31,10 @@ const FIELDS: TextKey[] = ["title", "kicker", "subtitle", "message", "date", "ti
 const HINT: Partial<Record<TextKey, string>> = { date: "12 February 2027", time: "7 pm onwards", monogram: "A&K" };
 const NAMES: Record<string, string> = {
   palace: "Palace", garden: "Garden", mehfil: "Moonlit", diya: "Diyas", mandap: "Mandap", chapel: "Chapel", snow: "Snow", party: "Party", clouds: "Clouds", deco: "Art deco", skyline: "Skyline", holi: "Holi", coast: "Coast",
-  doors: "Doors", envelope: "Envelope", curtain: "Curtain", ribbon: "Ribbon", bloom: "Lotus", flame: "Flame",
+  doors: "Doors", envelope: "Envelope", curtain: "Curtain", ribbon: "Ribbon", bloom: "Lotus", flame: "Flame", scroll: "Scroll", mist: "Misted glass", sparkler: "Sparkler", powder: "Colour powder", balloons: "Balloons", shutter: "Camera shutter", ripple: "Water", spotlight: "Spotlight",
+  lens: "Round window", lamps: "Lamps", develop: "Instant photo", hold: "Press and hold", unfold: "Folded letter", words: "Word by word",
+  scratch: "Gold leaf", tear: "Calendar pages", flaps: "Departure board", cards: "Playing cards", ticket: "Ticket stub", rocket: "Firework",
+  full: "Full screen", reel: "Swipe across", deck: "Card stack", string: "Pegged prints", windows: "Arched windows", note: "The note", date: "The date", shows: "The functions",
   petals: "Petals", marigold: "Marigold", confetti: "Confetti", sparks: "Sparks", hearts: "Hearts", stars: "Stars", leaves: "Leaves", bubbles: "Bubbles", none: "None",
   cusp: "Mughal", arch: "Arch", gothic: "Pointed", plate: "Plain", scallop: "Scallop",
   regal: "Regal", romance: "Romance", heritage: "Heritage", modern: "Modern", playful: "Playful", poster: "Poster",
@@ -37,18 +42,19 @@ const NAMES: Record<string, string> = {
 };
 const FACE: Record<string, string> = { regal: "Cinzel", romance: "Great Vibes", heritage: "Yeseva One", modern: "Italiana", deco: "Limelight", playful: "Fredoka", poster: "Anek Latin Variable" };
 const SCENES = Object.keys(WORLDS) as World[];
-const IDEAS = ["Make it navy and gold", "Use piano music", "Open with a wax seal", "Make it darker"];
+const IDEAS = ["Surprise me", "Different photos", "Make it navy and gold", "Open with a wax seal"];
 const WELLS: [string, keyof Palette, number?][] = [
   ["Photo tint, top", "sky", 0], ["Photo tint, middle", "sky", 1], ["Photo tint, low", "sky", 2], ["Envelope & shade", "deep"], ["Metal", "foil"],
   ["Accent 1", "bloom", 0], ["Accent 2", "bloom", 1], ["Accent 3", "bloom", 2], ["Paper", "paper"], ["Text on paper", "paperInk"], ["Text on photos", "ink"],
 ];
 
-const fresh = (id = TEMPLATES[0].id): Card => structuredClone(templateById(id)!.card);
+/** A template keeps its cover; the pictures inside are drawn afresh for each new card. */
+const fresh = (id = TEMPLATES[0].id): Card => ({ ...structuredClone(templateById(id)!.card), seed: newSeed() });
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 /** A designer returns words and choices, never media: put back what the maker added. */
 function keepMedia(made: Card, was: Card, asked: string): Card {
   const drop = (what: string) => new RegExp(`\\b(remove|delete|drop|no|without)\\s+(the\\s+|my\\s+|any\\s+|all\\s+)*(${what})\\b`, "i").test(asked);
-  const same = made.world === was.world;
+  const same = made.world === was.world && made.seed === was.seed;
   const events = made.events.map((e, i) => {
     const old = was.events.find((o) => o.name.toLowerCase() === e.name.toLowerCase()) ?? (made.events.length === was.events.length ? was.events[i] : undefined);
     return { ...e, ...(old?.photo && { photo: old.photo }) };
@@ -158,7 +164,7 @@ export default function Studio() {
         if (!(await ask(text, null))) setCard(fresh());
       } else {
         const draft = loadDraft();
-        setCard(draft ? sanitizeCard(draft, fresh()) : fresh());
+        setCard(draft ? restoreCard(draft, fresh()) : fresh());
         if (draft) setLines([{ who: "nyota", text: "Welcome back. This is the card you were working on." }]);
       }
     };
@@ -299,6 +305,27 @@ export default function Studio() {
     </div>
   );
 
+  const reopen = (patch: Partial<Card>) => {
+    set(patch);
+    player.current?.seek(0);
+    player.current?.play();
+  };
+  const step = <K extends keyof Journey>(key: K, value: Journey[K]) => set({ journey: { ...card.journey, [key]: value } });
+  const guest = (
+    <div className="look">
+      <div className="row dice">
+        <button type="button" className="btn rani small" onClick={() => reopen(newJourney(card, newSeed(), {}, card.opener))}>Surprise me</button>
+        <p className="note">Draws a new opening and new reveals that suit the occasion.</p>
+      </div>
+      <Chips label="They open it by" set={OPENERS} value={card.opener} onPick={(opener) => reopen({ opener })} />
+      <Chips label="They reach the note through" set={NOTES} value={card.journey.note} onPick={(v) => step("note", v)} />
+      <Chips label="They find the date with" set={DATES} value={card.journey.date} onPick={(v) => step("date", v)} />
+      <Chips label={card.events.length ? "Functions are shown as" : "Your photos are shown as"} set={SHOWS} value={card.journey.shows} onPick={(v) => step("shows", v)} />
+      <Chips label="First after the names" set={FIRSTS} value={card.journey.first} onPick={(v) => step("first", v)} />
+      <p className="note">The preview here plays the opening. Use Preview as guest to try the rest by hand.</p>
+    </div>
+  );
+
   const look = (
     <div className="look">
       <fieldset>
@@ -329,7 +356,6 @@ export default function Studio() {
           <p className="note">Text colours are nudged when needed so they stay readable.</p>
         </details>
       </fieldset>
-      <Chips label="Opening" set={OPENERS} value={card.opener} onPick={(opener) => { set({ opener }); player.current?.seek(0); player.current?.play(); }} />
       <Chips label="Lettering" set={FONTS} value={card.font} onPick={(font) => set({ font })} face />
       <Chips label="In the air" set={PARTICLES} value={card.particle} onPick={(particle) => set({ particle })} />
       <Chips label="Frame for your photos" set={FRAMES} value={card.frame} onPick={(frame) => set({ frame })} />
@@ -376,7 +402,10 @@ export default function Studio() {
       <fieldset>
         <legend>Pictures behind the words</legend>
         <div className="slots">{slot("cover", "Names")}{card.events.map((e, i) => slot(i, e.name || `Function ${i + 1}`))}</div>
-        <p className="note">Tap one to use your own or pick another.</p>
+        <div className="row dice">
+          <button type="button" className="btn line small" onClick={() => set({ seed: newSeed(), ...(!card.backdrop || isPhoto(card.backdrop) ? { backdrop: undefined } : {}) })}>Shuffle library photos</button>
+          <p className="note">Or tap one to use your own or pick another. Your own photos stay put.</p>
+        </div>
       </fieldset>
       <fieldset>
         <legend>Picture made by AI</legend>
@@ -459,7 +488,7 @@ export default function Studio() {
         </div>
         <div className="pane" id="pane" role="tabpanel" aria-labelledby={`tab-${tab[0]}`}>
           {problem && <p className="problem" role="alert">{problem}</p>}
-          {tab === "Describe" ? describe : tab === "Words" ? words : tab === "Photos" ? pictures : tab === "Look" ? look : media}
+          {tab === "Describe" ? describe : tab === "Words" ? words : tab === "Photos" ? pictures : tab === "Reveals" ? guest : tab === "Look" ? look : media}
         </div>
         <p className="elsewhere"><Link href="/templates">Browse templates</Link></p>
       </section>

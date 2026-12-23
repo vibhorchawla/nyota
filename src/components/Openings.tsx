@@ -6,11 +6,20 @@ import Thumb from "./Thumb";
 
 const SETS: { opener: Opener; name: string; line: string; from: string }[] = [
   { opener: "doors", name: "Carved doors", line: "They swing back and you walk through.", from: "new-keys" },
-  { opener: "envelope", name: "Wax seal", line: "It cracks, and the letter lifts out.", from: "heart-letter" },
-  { opener: "curtain", name: "Velvet curtain", line: "The jewel lets go and the cloth gathers.", from: "midnight-mile" },
-  { opener: "ribbon", name: "Gilded gift", line: "The satin slips and the panels part.", from: "snowed-in" },
-  { opener: "bloom", name: "Lotus", line: "A bud opens under your finger.", from: "ganpati" },
-  { opener: "flame", name: "First flame", line: "One lamp catches and the dark lifts.", from: "in-loving-memory" },
+  { opener: "powder", name: "A fistful of colour", line: "It hangs in the air, then it's thrown.", from: "gulaal" },
+  { opener: "scroll", name: "Sealed scroll", line: "Gilt rods roll apart on the names.", from: "noor" },
+  { opener: "shutter", name: "Camera shutter", line: "Nine steel blades turn and open.", from: "caps-off" },
+  { opener: "bloom", name: "Lotus", line: "A bud opens under your finger.", from: "kalyanam" },
+  { opener: "balloons", name: "A wall of balloons", line: "Let go, and up they all drift.", from: "balloon-room" },
+  { opener: "clouds", name: "Banks of cloud", line: "They part, and there's the moon.", from: "eid-moon" },
+  { opener: "envelope", name: "Wax seal", line: "It cracks, and the letter lifts out.", from: "vow-window" },
+  { opener: "sparkler", name: "Sparkler", line: "The sparks fill the whole screen.", from: "diwali-soiree" },
+  { opener: "ripple", name: "Still water", line: "One touch, and rings spread to a sunset.", from: "salt-air" },
+  { opener: "curtain", name: "Velvet curtain", line: "The jewel lets go and the cloth gathers.", from: "velvet-hour" },
+  { opener: "mist", name: "Misted window", line: "A hand wipes the glass clear.", from: "snowed-in" },
+  { opener: "ribbon", name: "Gilded gift", line: "The satin slips and the panels part.", from: "rose-gate" },
+  { opener: "spotlight", name: "Spotlights", line: "Two beams search, then find their mark.", from: "opening-night" },
+  { opener: "flame", name: "First flame", line: "One lamp catches and the dark lifts.", from: "deep-utsav" },
 ];
 
 export default function Openings() {

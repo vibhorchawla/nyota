@@ -160,7 +160,7 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   const allText = Object.values(text).join(" ") + card.events.map((e) => `${e.name} ${e.when} ${e.where}`).join(" ");
   const [images, kit] = await Promise.all([
     Promise.all([...new Map(wanted.map((s) => [s.key, s])).values()].map(async (s) => [s, await loadImage(small ? s.small : s.src)] as const)),
-    loadKit(card.opener, small),
+    loadKit(card, small),
     loadFaces(set, allText + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"),
   ]);
   const grade = { sky: p.sky, strength: luminance(mix(p.sky[0], p.sky[1], 0.5)) < 0.08 ? 0.26 : 0.36 };

@@ -12,7 +12,7 @@ export default function Home() {
       <Hero />
       <section className="band" id="openings">
         <div className="wrap">
-          <h2>Six ways in. Tap any of them.</h2>
+          <h2>Fifteen ways in. Tap any of them.</h2>
           <Openings />
         </div>
       </section>
@@ -34,9 +34,9 @@ export default function Home() {
       <section className="band">
         <div className="wrap split">
           <div>
-            <h2>They find out by hand</h2>
-            <p className="lead">On the link you send, guests touch to read your note, rub away gold leaf to find the date, then scroll through each function full screen. Try the gold.</p>
-            <Link className="more" href="/demo/rang-mahal">Open a whole card as a guest</Link>
+            <h2>No two cards play the same</h2>
+            <p className="lead">After the names, every design has its own path. One guest lights lamps to read your note, another turns over an instant photo. One pops balloons for the date, another waits for a departure board to land on it. Try a few here.</p>
+            <p className="tries">Open a whole card as a guest: <Link href="/demo/rang-mahal">a palace wedding</Link> <Link href="/demo/gulaal">Holi</Link> <Link href="/demo/midnight-mile">New Year</Link></p>
           </div>
           <Foil />
         </div>

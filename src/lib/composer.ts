@@ -8,8 +8,11 @@
  */
 import {
   luminance, mix, monogramOf, parseDate, readable, sanitizeCard,
-  type Card, type CardEvent, type FontSet, type Format, type Music, type Opener, type Palette, type Particle, type TextKey, type World,
+  type Card, type CardEvent, type DateBy, type FontSet, type Format, type Music, type Note, type Opener, type Palette, type Particle, type Show, type TextKey, type World,
 } from "./card";
+import { newJourney } from "./journey";
+import { isPhoto } from "./photos";
+import { newSeed, rngFrom, shuffled } from "./rng";
 import { templateById } from "./templates";
 
 /* ---------- occasions ---------- */
@@ -139,6 +142,13 @@ const GENERAL: Occasion = {
   kicker: "You're invited", title: (f) => couple(f, "Let's Celebrate"), subtitle: "join us for a special day",
   messages: ["We would love to have you with us. Come as you are and stay as long as you like."], signoff: "With love",
 };
+/** Other designs that suit an occasion, so two people with the same brief don't get the same card. */
+const ALSO: Record<string, string[]> = {
+  Wedding: ["velvet-hour", "rose-gate"], Reception: ["rang-mahal", "silver-thread"], Engagement: ["velvet-hour", "heart-letter"], Nikah: ["eid-moon"], Anniversary: ["velvet-hour", "heart-letter", "rose-gate"],
+  "Baby shower": ["hello-world"], "Naming ceremony": ["little-cloud"], Diwali: ["diwali-soiree"], Eid: ["noor"], "New Year": ["velvet-hour"], "Love note": ["rose-gate", "silver-thread"], "Mother's Day": ["silver-thread", "rose-gate"],
+  "Thank you": ["silver-thread", "heart-letter"], "Get well soon": ["silver-thread", "little-cloud"], Graduation: ["midnight-mile"], Congratulations: ["midnight-mile", "opening-night"], "Launch event": ["velvet-hour", "midnight-mile"],
+  Party: ["velvet-hour", "midnight-mile"], Celebration: ["silver-thread", "velvet-hour"], "Adult birthday": ["velvet-hour", "midnight-mile"],
+};
 const INVITES = /\b(invit\w*|party|join us|rsvp|event|host\w*|celebrat\w+ (at|on)|gathering|get ?together|milan|venue)\b/i;
 const GREETS = /\b(greeting|wish(es|ing)?|e-?card for|wish card)\b/i;
 
@@ -161,12 +171,58 @@ const WORLD_WORDS: [RegExp, World][] = [
 ];
 const OPENER_WORDS: [RegExp, Opener][] = [
   [/\b(doors?|gates?)\b(?! ?(open )?at\b)/i, "doors"],
-  [/\b(envelope|wax seal|letter)\b/i, "envelope"],
+  [/\b(envelope|wax seal|(?<!folded )letter)\b/i, "envelope"],
   [/\b(curtains?|stage)\b/i, "curtain"],
   [/\b(ribbon|bow|gift ?(box|wrap)?|present box)\b/i, "ribbon"],
   [/\b(lotus|blooming|flower opens?|opening flower|petal by petal)\b/i, "bloom"],
   [/\b(flame|candle|lamp being lit|light(ing)? (a|the) (lamp|diya))\b/i, "flame"],
+  [/\b(scroll|farmaan|unroll\w*|parchment)\b/i, "scroll"],
+  [/\b(mist\w*|fog\w*|steamy|rainy) (window|glass)\b/i, "mist"],
+  [/\bsparklers?\b/i, "sparkler"],
+  [/\b(powder|gulaal|gulal|colou?r) (burst|explosion|cloud)|throw(ing|n)? (the )?colou?r\b/i, "powder"],
+  [/\b(balloons (float\w*|fly\w*|ris\w*|lift\w*|let go|releas\w*)|(open\w*|start\w*) with (the )?balloons)\b/i, "balloons"],
+  [/\b(shutter|camera|aperture)\b/i, "shutter"],
+  [/\b(ripples?|touch the water)\b/i, "ripple"],
+  [/\b(clouds (part|open|clear)\w*|part(ing)? (the )?clouds|(open\w*|start\w*) with (the )?clouds)\b/i, "clouds"],
+  [/\bspotlights?\b/i, "spotlight"],
 ];
+/** How a guest uncovers things. These phrases are taken out of the brief once read, so "brush the petals aside" doesn't also change what falls through the air. */
+const NOTE_WORDS: [RegExp, Note][] = [
+  [/\b(polaroid|instant (photo|camera|film))\b/i, "develop"],
+  [/\b(folded (letter|note|paper)|unfold\w*)\b/i, "unfold"],
+  [/\b(press and hold|hold to (read|reveal)|black and white to colou?r)\b/i, "hold"],
+  [/\bword by word\b/i, "words"],
+  [/\bwip(e|ing) (the |a )?(glass|window|mirror)\b/i, "mist"],
+  [/\b(round window|peephole|porthole)\b/i, "lens"],
+  [/\blamps? (for|to read) the (note|message)\b/i, "lamps"],
+];
+const DATE_WORDS: [RegExp, DateBy][] = [
+  [/\b(scratch\w*|gold leaf)\b/i, "scratch"],
+  [/\bpop\w* (the |some |three )?balloons?\b/i, "balloons"],
+  [/\b(tear[- ]?off|tear(ing)?( the)? pages?|wall calendar|calendar pages?)\b/i, "tear"],
+  [/\b(departure board|airport board|station board|split[- ]?flap|flip board)\b/i, "flaps"],
+  [/\b(playing cards?|taash|poker|card (night|game|party)|turn (over )?(the )?cards)\b/i, "cards"],
+  [/\b(ticket|admit one)\b/i, "ticket"],
+  [/\b(rocket|date in fireworks|fireworks? (for|spell\w*) the date)\b/i, "rocket"],
+  [/\b(brush\w* (the )?petals( aside| away)?|petals (aside|away|over the date))\b/i, "petals"],
+  [/\blamps? for the date\b/i, "lamps"],
+];
+const SHOW_WORDS: [RegExp, Show][] = [
+  [/\b(swipe|swiping|carousel|side ?ways)\b/i, "reel"],
+  [/\b(stack of (cards|photos)|card stack)\b/i, "deck"],
+  [/\b(pegged|clothes ?line|string of (photos|prints|lights)|fairy lights)\b/i, "string"],
+  [/\b(arched windows?|jharokhas?)\b/i, "windows"],
+];
+function journeyIn(s: string): { rest: string; asked: { note?: Note; date?: DateBy; shows?: Show } } {
+  let rest = s;
+  const take = <T,>(table: [RegExp, T][]): T | undefined => {
+    const hit = table.find(([re]) => re.test(rest));
+    if (hit) rest = rest.replace(hit[0], " ");
+    return hit?.[1];
+  };
+  const asked = { note: take(NOTE_WORDS), date: take(DATE_WORDS), shows: take(SHOW_WORDS) };
+  return { rest, asked };
+}
 const MUSIC_WORDS: [RegExp, Music][] = [
   [/\b(bansuri|flute|raag|raga|indian classical|tabla)\b/i, "raag"],
   [/\b(santoor|devotional)\b/i, "santoor"],
@@ -393,15 +449,23 @@ function hosts(s: string): string {
 
 /* ---------- make a card ---------- */
 
-export function compose(prompt: string): { card: Card; note: string } {
+/**
+ * Make a card from a brief. With a `seed` the design, the way in, the reveals and the
+ * photographs are a fresh draw from what suits; without one the result is always the same.
+ */
+export function compose(prompt: string, seed?: number): { card: Card; note: string } {
   const s = prompt.replace(/\s+/g, " ").trim();
   const occ = OCCASIONS.find((o) => o.match.test(s)) ?? GENERAL;
   const adult = occ.name === "Birthday" && (+findAge(s) >= 14 || /\b(cocktail|drinks|rooftop|wife|husband|father|mother|dad|mom|boss)\b/i.test(s));
-  const base = templateById(adult ? "thirty-something" : occ.base)!.card;
+  const first = adult ? "thirty-something" : occ.base;
+  const suits = [first, ...(ALSO[adult ? "Adult birthday" : occ.name] ?? [])];
+  const base = templateById(seed ? shuffled(suits, rngFrom(`design${seed}`))[0] : first)!.card;
+  const look = base === templateById(first)!.card ? occ.look : undefined;
   const f: Facts = { ...findNames(s), age: findAge(s) };
   const date = findDate(s);
   const place = findPlace(s);
-  const words = s.replace(/["“][^"”]*["”]/g, " ");
+  const { rest: words, asked } = journeyIn(s.replace(/["“][^"”]*["”]/g, " "));
+  const opener = find(OPENER_WORDS, words);
 
   const world = find(WORLD_WORDS, words);
   const events = findEvents(s);
@@ -411,13 +475,13 @@ export function compose(prompt: string): { card: Card; note: string } {
   const card: Card = {
     ...base,
     template: undefined,
-    ...occ.look,
+    ...look,
     occasion: occ.name,
-    world: world ?? occ.look?.world ?? base.world,
-    opener: find(OPENER_WORDS, words) ?? occ.look?.opener ?? base.opener,
-    particle: find(PARTICLE_WORDS, words) ?? occ.look?.particle ?? base.particle,
-    font: find(FONT_WORDS, words) ?? occ.look?.font ?? base.font,
-    music: find(MUSIC_WORDS, words) ?? occ.look?.music ?? base.music,
+    world: world ?? look?.world ?? base.world,
+    opener: opener ?? look?.opener ?? base.opener,
+    particle: find(PARTICLE_WORDS, words) ?? look?.particle ?? base.particle,
+    font: find(FONT_WORDS, words) ?? look?.font ?? base.font,
+    music: find(MUSIC_WORDS, words) ?? look?.music ?? base.music,
     format: find(FORMAT_WORDS, words) ?? "9:16",
     palette: recolour(words, base.palette) ?? (world && world !== base.world ? worldPalette(world) : base.palette),
     text: {
@@ -436,9 +500,12 @@ export function compose(prompt: string): { card: Card; note: string } {
     rsvp: invite,
     photos: [],
     // the template's own opening picture suits its occasion, unless another scene was asked for
-    backdrop: occ.look || (world && world !== base.world) ? undefined : base.backdrop,
+    backdrop: seed || look || (world && world !== base.world) ? undefined : base.backdrop,
     voice: undefined,
+    seed: seed ?? base.seed,
   };
+  if (seed) Object.assign(card, newJourney(card, seed, { opener, ...asked }));
+  else card.journey = { ...base.journey, ...Object.fromEntries(Object.entries(asked).filter(([, v]) => v)) };
   if (!card.text.monogram) card.text.monogram = f.age || monogramOf(card.text.title);
   const missing = invite ? [!card.text.date && "a date", !card.text.venue && "a place", occ.title({ a: "", b: "", age: "" }) === title && /wedding|nikah|engage|birthday/i.test(occ.name) && "names"].filter(Boolean) : [];
   return {
@@ -467,7 +534,7 @@ const FIELD_NAMES = "sub ?title|second line|title|heading|headline|names?|kicker
 const field = (s: string) => FIELD.find(([re]) => re.test(s.trim()))?.[1];
 
 /** Apply a plain-language change. `changed` is empty when nothing was understood. */
-export function revise(card: Card, instruction: string): { card: Card; changed: string[] } {
+export function revise(card: Card, instruction: string, seed = newSeed()): { card: Card; changed: string[] } {
   const next: Card = structuredClone(card);
   const changed: string[] = [];
   let s = instruction.replace(/\s+/g, " ").trim();
@@ -496,6 +563,26 @@ export function revise(card: Card, instruction: string): { card: Card; changed: 
     changed.push(`removed ${what.toLowerCase()}`);
     return " ";
   });
+
+  s = s.replace(/\b(?:shuffle|change|swap|new|different|other|fresh)\s+(?:all\s+)?(?:of\s+)?(?:the\s+|my\s+|these\s+|some\s+)?(?:library\s+|background\s+)?(?:photo(?:graph)?s?|pictures?|images?)\b/gi, () => {
+    next.seed = seed;
+    if (isPhoto(next.backdrop)) next.backdrop = undefined;
+    changed.push("photos");
+    return " ";
+  });
+  s = s.replace(/\b(?:surprise me|(?:something|do it|make it) (?:new|different|differently|else|unexpected)|(?:new|different|another) (?:opening|reveals?|way (?:in|to open)|journey|animations?))\b/gi, () => {
+    Object.assign(next, newJourney(next, seed, {}, card.opener));
+    changed.push("a new opening and new reveals");
+    return " ";
+  });
+  const { rest, asked } = journeyIn(s);
+  s = rest;
+  for (const [key, label] of [["note", "how the note opens"], ["date", "how the date is found"], ["shows", "how functions are laid out"]] as const) {
+    const v = asked[key];
+    if (!v || v === next.journey[key]) continue;
+    next.journey = { ...next.journey, [key]: v };
+    changed.push(label);
+  }
 
   const world = find(WORLD_WORDS, s);
   if (world && world !== next.world) {

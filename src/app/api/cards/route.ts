@@ -1,4 +1,4 @@
-import { sanitizeCard } from "@/lib/card";
+import { restoreCard } from "@/lib/card";
 import { body, fail, limited } from "@/lib/server/http";
 import { createCard, savePoster } from "@/lib/server/store";
 import { TEMPLATES } from "@/lib/templates";
@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   const b = await body(req, 10_000_000);
   if (!b?.card) return fail(b ? 400 : 413, b ? "There's no card to publish." : "This card is too large to publish. Try fewer or smaller photos.");
   try {
-    const made = await createCard(sanitizeCard(b.card, TEMPLATES[0].card));
+    const made = await createCard(restoreCard(b.card, TEMPLATES[0].card));
     await savePoster(made.id, b.poster);
     return Response.json(made, { status: 201 });
   } catch (e) {

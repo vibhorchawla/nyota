@@ -28,7 +28,49 @@ export const OPENERS = {
   ribbon: "a gem clasp turns, the satin slips and two gilded panels part",
   bloom: "a lotus bud opens in a burst of light",
   flame: "an oil lamp catches and its light fills the dark",
+  scroll: "a sealed royal scroll on gilt rods unrolls from the middle",
+  mist: "a rain-fogged window is wiped clear by hand",
+  sparkler: "a sparkler catches and showers the dark with light",
+  powder: "clouds of coloured powder burst and clear",
+  balloons: "a wall of glossy balloons lets go and floats up",
+  shutter: "the blades of a camera lens open",
+  ripple: "a touch on dark water sends out rings, and the picture surfaces",
+  clouds: "banks of cloud part to either side",
+  spotlight: "stage beams swing round, meet, and the house lights come up",
 } as const;
+
+/** How the guest reaches the note. */
+export const NOTES = {
+  lens: "a small round window opens to the whole picture",
+  lamps: "five lamps are lit one by one until the note can be read",
+  mist: "fogged glass is wiped with a finger",
+  develop: "an instant photo develops, then turns over to the writing on its back",
+  hold: "press and hold while colour floods back into the picture",
+  unfold: "a folded letter opens a panel at a time",
+  words: "the note lights up word by word as you scroll",
+} as const;
+/** How the guest finds the date. */
+export const DATES = {
+  scratch: "gold leaf is rubbed away",
+  balloons: "three balloons are popped for the day, month and year",
+  tear: "pages are torn from a wall calendar until it lands on the day",
+  flaps: "a station departure board clatters round to the date",
+  lamps: "three lamps are lit, each showing part of the date",
+  cards: "three playing cards are turned face up",
+  ticket: "the stub is torn off an admission ticket",
+  rocket: "a firework is held, let go, and bursts into the date",
+  petals: "a drift of petals is brushed aside",
+} as const;
+/** How the functions are laid out. */
+export const SHOWS = {
+  full: "each one fills the screen in turn",
+  reel: "a strip that swipes sideways",
+  deck: "a stack of large cards, tapped through",
+  string: "prints pegged along a cord of lights",
+  windows: "tall arched windows, side to side down the page",
+} as const;
+/** What comes first after the names. */
+export const FIRSTS = { note: "the note, then the date", date: "the date, then the note", shows: "the functions, then the date and the note" } as const;
 
 export const PARTICLES = {
   petals: "drifting rose petals",
@@ -83,6 +125,12 @@ export const FORMATS = {
 
 export type World = keyof typeof WORLDS;
 export type Opener = keyof typeof OPENERS;
+export type Note = keyof typeof NOTES;
+export type DateBy = keyof typeof DATES;
+export type Show = keyof typeof SHOWS;
+export type First = keyof typeof FIRSTS;
+/** What the guest does between the names and the reply. */
+export type Journey = { note: Note; date: DateBy; shows: Show; first: First };
 export type Particle = keyof typeof PARTICLES;
 export type Frame = keyof typeof FRAMES;
 export type FontSet = keyof typeof FONTS;
@@ -119,6 +167,9 @@ export type Card = {
   frame: Frame;
   font: FontSet;
   music: Music;
+  journey: Journey;
+  /** Which of the suitable library pictures this card draws. Unset, the first of each. */
+  seed?: number;
   palette: Palette;
   text: {
     kicker: string;
@@ -262,6 +313,7 @@ export function sanitizePalette(input: unknown, base: Palette): Palette {
 export function sanitizeCard(input: unknown, base: Card): Card {
   const c = obj(input);
   const t = obj(c.text);
+  const j = obj(c.journey);
   const text = {} as Card["text"];
   for (const key of Object.keys(TEXT_LIMITS) as TextKey[]) {
     text[key] = str(t[key], TEXT_LIMITS[key], base.text[key]);
@@ -291,6 +343,11 @@ export function sanitizeCard(input: unknown, base: Card): Card {
     frame: pick(c.frame, FRAMES, base.frame),
     font: pick(c.font, FONTS, base.font),
     music: pick(c.music, MUSIC, base.music),
+    journey: {
+      note: pick(j.note, NOTES, base.journey.note), date: pick(j.date, DATES, base.journey.date),
+      shows: pick(j.shows, SHOWS, base.journey.shows), first: pick(j.first, FIRSTS, base.journey.first),
+    },
+    seed: typeof c.seed === "number" && Number.isFinite(c.seed) ? Math.abs(Math.trunc(c.seed)) % 2 ** 31 || undefined : base.seed,
     palette: sanitizePalette(c.palette, base.palette),
     text,
     events,
@@ -334,3 +391,8 @@ export function monogramOf(title: string): string {
   const join = parts.filter(Boolean).slice(0, 2).join("&");
   return (join || "N").toUpperCase();
 }
+/**
+ * Read a whole card back from JSON, which drops empty fields. Anything missing stays
+ * missing, so a card never picks up the base card's picture, voice or song.
+ */
+export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ backdrop: undefined, voice: undefined, song: undefined, ...obj(input) }, base);
