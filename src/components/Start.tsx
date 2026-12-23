@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { lightCard, MAX_PHOTOS, monogramOf, sanitizeCard, type Card, type Design } from "@/lib/card";
+import { lightCard, MAX_PHOTOS, TEXT_LIMITS, type Card, type Design } from "@/lib/card";
 import { revise } from "@/lib/composer";
-import { briefOf, couple, DESIGN_NAMES, directions, draftFor, withFacts, type Facts } from "@/lib/directions";
+import { briefOf, DESIGN_NAMES, directions, draftFor, withFacts, type Facts } from "@/lib/directions";
+import { fill, nameFor } from "@/lib/fill";
 import { shrinkImage } from "@/lib/media";
 import { loadDraft } from "@/lib/mine";
 import { newSeed } from "@/lib/rng";
@@ -24,18 +25,6 @@ const BOXES: [keyof Facts, string, string][] = [
   ["names", "Names", "Priya and Rohan"], ["date", "Date", "14 February 2027"], ["time", "Time", "7 pm onwards"], ["venue", "Venue", "Taj Lawns"], ["address", "Area or city", "Banjara Hills, Hyderabad"],
 ];
 
-/** A template with the person's own facts in it. Sample details are cleared, never sent by mistake. */
-function fill(t: Template, f: Facts, photos: string[]): Card {
-  const title = couple(f.names) || t.card.text.title;
-  return sanitizeCard({
-    ...t.card, photos, seed: newSeed(),
-    events: t.card.events.map((e) => ({ name: e.name, when: "", where: "" })),
-    text: {
-      ...t.card.text, title, monogram: monogramOf(title), date: f.date.trim(), time: f.time.trim(), venue: f.venue.trim(), address: f.address.trim(),
-      ...(f.about.trim() && { message: f.about.trim() }),
-    },
-  }, t.card);
-}
 const post = async (body: object) => {
   const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error("no answer");
@@ -171,7 +160,7 @@ export default function Start() {
     e.preventDefault();
     if (from === "scratch") return void design(facts, photos);
     if (!template) return;
-    if (template.card.rsvp && !facts.names.trim()) return setProblem("Add the names, so your card doesn't go out with ours.");
+    if (nameFor(template).needed && !facts.names.trim()) return setProblem("Add the name first, so your card doesn't go out with ours.");
     setSets([]);
     choose(fill(template, facts, photos));
   };
@@ -192,14 +181,14 @@ export default function Start() {
       )}
       <label className="tell">
         <span>{scratch ? "Tell us about it" : "Your message (optional)"}</span>
-        <textarea className="box" rows={scratch ? 4 : 3} maxLength={scratch ? 1500 : 240} value={facts.about} onChange={(e) => put("about", e.target.value)}
-          placeholder={scratch ? "A small beach wedding in Goa. Barefoot, warm colours, nothing too formal. Mehendi on the 10th, pheras at sunset." : template?.card.text.message} />
+        <textarea className="box" rows={scratch ? 4 : 3} maxLength={scratch ? 1500 : TEXT_LIMITS.message} value={facts.about} onChange={(e) => put("about", e.target.value)}
+          placeholder={scratch ? "A small beach wedding in Goa. Barefoot, warm colours, nothing too formal. Mehendi on the 10th, pheras at sunset." : template ? fill(template, facts, []).text.message : ""} />
       </label>
       <div className="boxes">
         {BOXES.map(([k, label, hint]) => (
           <label key={k}>
-            <span>{!scratch && k === "names" ? "Names or title" : label}</span>
-            <input value={facts[k]} maxLength={k === "names" ? 48 : 60} placeholder={!scratch && k === "names" ? template?.card.text.title : hint} onChange={(e) => put(k, e.target.value)} />
+            <span>{!scratch && template && k === "names" ? nameFor(template).label : label}</span>
+            <input value={facts[k]} maxLength={k === "names" ? 48 : 60} placeholder={!scratch && template && k === "names" ? nameFor(template).hint : hint} onChange={(e) => put(k, e.target.value)} />
           </label>
         ))}
       </div>
