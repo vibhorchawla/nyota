@@ -434,7 +434,7 @@ export default function Studio() {
           {(Object.keys(FORMATS) as Format[]).map((f) => <button key={f} title={FORMATS[f].use} aria-pressed={f === card.format} onClick={() => set({ format: f })}>{FORMATS[f].label}</button>)}
         </div>
         <button className="undo" disabled={!past.length} onClick={() => { setCard(past[past.length - 1]); setPast(past.slice(0, -1)); stamp.current = 0; }}>Undo</button>
-        <button className="undo" onClick={() => { player.current?.pause(); savePreview(card); window.open("/demo/draft", "_blank"); }}>Preview as guest</button>
+        <button className="undo" onClick={() => { player.current?.pause(); savePreview(card); window.open("/demo/draft", "_blank"); }}>Preview<span> as guest</span></button>
         <button className="btn gold small" onClick={() => { player.current?.pause(); setSending(true); }}>{owner ? "Update & send" : "Save & send"}</button>
       </header>
 

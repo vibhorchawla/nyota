@@ -188,7 +188,7 @@ summary { cursor: pointer; min-height: 32px; }
 .studio-wait { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; padding: 24px; }
 .send-box { border: 0; border-radius: 28px; padding: 32px; width: min(560px, 100% - 24px); max-height: calc(100dvh - 24px); color: var(--ink); box-shadow: var(--shadow); }
 .send-box::backdrop { background: rgb(43 15 45 / .6); }
-.send-box h2 { font-size: 2rem; margin-bottom: 18px; }
+.send-box h2 { font-size: 2rem; margin-bottom: 18px; padding-right: 44px; overflow-wrap: anywhere; }
 .send-box section { display: grid; gap: 12px; justify-items: start; padding: 20px 0; border-top: 1.5px solid var(--line); }
 .send-box label { width: 100%; font-weight: 600; } .send-box label input { margin-top: 5px; font-weight: 400; } .send-box small { font-weight: 400; } .send-box .note, .send-box .done { margin: 0; }
 .x { position: absolute; right: 18px; top: 18px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--tint); font-size: 1.5rem; line-height: 1; }
@@ -264,7 +264,7 @@ input[type="number"] { border: 1.5px solid #cbb9d2; border-radius: 12px; min-hei
 
 @media (max-width: 860px) {
   .studio { height: auto; min-height: 100dvh; grid-template: auto auto 1fr / minmax(0, 1fr); }
-  .studio > header { flex-wrap: wrap; padding: 8px 12px; gap: 8px; } .sizes { order: 5; margin-inline: auto; } .studio > header::after { content: ""; order: 4; width: 100%; } .undo { margin-left: auto; }
+  .studio > header { flex-wrap: wrap; padding: 8px 12px; gap: 8px; } .sizes { order: 5; margin-inline: auto; } .studio > header::after { content: ""; order: 4; width: 100%; } .undo { padding: 0 9px; } .logo + .sizes + .undo { margin-left: auto; } .undo span { display: none; } .studio > header .btn { padding: 0 14px; }
   .view { grid-column: 1; grid-row: 2; height: 54dvh; position: sticky; top: 0; z-index: 5; padding: 10px; gap: 8px; }
   .panel { grid-row: 3; border: 0; } .pane { overflow: visible; } .chat { height: auto; } .log { overflow: visible; min-height: 0; } .tabs { overflow: auto hidden; scrollbar-width: none; } .tabs button { margin-bottom: 0; } .scenes { grid-template-columns: repeat(4, 1fr); }
   .transport span { display: none; }
