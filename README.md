@@ -73,3 +73,7 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 - There are no accounts. The key to edit a card or read its replies lives in the browser that made it.
 - Rate limits are kept in memory per server and trust `x-forwarded-for`. Behind several instances, or without a proxy that sets that header, add limits at the edge.
 - Photos and recordings upload one at a time, so cards stay under upload caps such as Vercel's 4.5 MB per request. Saved cards use database space: allow up to about 5 MB for one with six photos and a song.
+
+## Template stills
+
+`public/stills` holds a finished picture of each template so galleries appear at once. After changing how a template looks, delete its files there (the page then draws it live) or save new ones from the canvas marked `data-still`.

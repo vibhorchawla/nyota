@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { FORMATS, type Card } from "@/lib/card";
 import { filmFor } from "@/lib/stills";
+import { templateById } from "@/lib/templates";
 
 type Props = {
   id: string; card: Card; width?: number;
@@ -11,11 +12,19 @@ type Props = {
   closed?: boolean;
 };
 
+/** A finished picture of an unedited template, so galleries show at once instead of drawing every card. */
+async function ready(name: string): Promise<HTMLImageElement | null> {
+  const im = new Image();
+  im.src = `/stills/${name}.webp`;
+  return im.decode().then(() => im, () => null);
+}
+
 /** A card drawn by the real engine: a still that opens when asked. */
 export default function Thumb({ id, card, width = 360, play = "hover", open = false, closed = false }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const run = useRef<(on: boolean) => void>(() => {});
   const f = FORMATS[card.format];
+  const still = templateById(id)?.card === card ? `${id}${closed ? "-closed" : ""}` : undefined;
   useEffect(() => {
     const el = ref.current!;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -51,7 +60,13 @@ export default function Thumb({ id, card, width = 360, play = "hover", open = fa
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      if (!turn) void show(false);
+      if (turn) return;
+      if (!still) return void show(false);
+      void ready(still).then((im) => {
+        if (dead || turn) return;
+        if (im) el.getContext("2d")!.drawImage(im, 0, 0, el.width, el.height);
+        else void show(false);
+      });
     }, { rootMargin: "160px" });
     io.observe(el);
     const hot = el.closest("a,button") ?? el;
@@ -68,11 +83,11 @@ export default function Thumb({ id, card, width = 360, play = "hover", open = fa
       hot.removeEventListener("pointerenter", on);
       hot.removeEventListener("pointerleave", off);
     };
-  }, [id, card, width, play, closed]);
+  }, [id, card, width, play, closed, still]);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
     else run.current(open);
   }, [open]);
-  return <canvas ref={ref} width={width} height={Math.round((width * f.h) / f.w)} className="thumb" role="img" aria-label={`${card.occasion} card: ${card.text.title}`} />;
+  return <canvas ref={ref} width={width} height={Math.round((width * f.h) / f.w)} className="thumb" data-still={still} role="img" aria-label={`${card.occasion} card: ${card.text.title}`} />;
 }
