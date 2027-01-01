@@ -25,9 +25,9 @@ export class At {
 export const at = (x = 0, y = 0, z = 0) => new At().to(x, y, z);
 
 /* ---------- shapes: position, normal, uv ---------- */
-type Shape = { v: number[]; i: number[] };
+export type Shape = { v: number[]; i: number[] };
 /** Turned on a lathe: [radius, height] from the bottom up. */
-function lathe(profile: [number, number][], seg = 40): Shape {
+export function lathe(profile: [number, number][], seg = 40): Shape {
   const v: number[] = [];
   const i: number[] = [];
   const n = profile.length;
@@ -99,7 +99,7 @@ const star: [number, number][] = Array.from({ length: 40 }, (_, i) => { const a 
 const heart: [number, number][] = Array.from({ length: 56 }, (_, i) => { const a = (i / 56) * TAU + Math.PI / 2; return [-(16 * Math.sin(a - Math.PI / 2) ** 3) / 17, (13 * Math.cos(a - Math.PI / 2) - 5 * Math.cos(2 * a - Math.PI) - 2 * Math.cos(3 * a - 1.5 * Math.PI) - Math.cos(4 * a - TAU)) / 17 + 0.12]; });
 const arc = (r: number, from: number, to: number, n = 20, y = 0): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const a = from + ((to - from) * i) / n; return [Math.max(0, r * Math.cos(a)), y + r * Math.sin(a)]; });
 const Q = Math.PI / 2;
-const SHAPES = {
+export const SHAPES = {
   sheet: () => sheet(),
   card: () => sheet(1, 1),
   box,

@@ -62,15 +62,21 @@ input[type="search"], input[type="text"]:not(.guest *), input:not([type]):not(.g
 .event, .log .nyota p { box-shadow: inset 0 1px 0 #fff, 0 2px 0 #d6c7dd, 0 8px 12px -6px rgb(60 10 50 / .35); }
 
 /* the first page */
-.set { position: relative; height: 250svh; background: #b5135e; }
-.set-screen { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; align-items: center; color: #fff; }
+.set { position: relative; height: 250svh; background: #7a1c3e; }
+.set-screen { background: url(/stills/opening.webp) center / cover; position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; align-items: center; color: #fff; }
 .set canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s; } .set[data-ready] canvas { opacity: 1; }
 .set-words { position: relative; width: min(1240px, 100% - 64px); margin-inline: auto; display: grid; gap: 34px; } .set-lines { display: grid; align-items: end; max-width: 590px; } .set-lines > div { grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(26px); transition: opacity .5s, transform .6s, visibility 0s .5s; }
 .set[data-at="0"] .set-lines > :nth-child(1), .set[data-at="1"] .set-lines > :nth-child(2), .set[data-at="2"] .set-lines > :nth-child(3) { opacity: 1; visibility: visible; transform: none; transition-delay: .15s, .15s, 0s; }
 .set h1, .set h2, .end h2 { font-size: clamp(2.9rem, 5.9vw, 5.6rem); font-weight: 400; line-height: 1; letter-spacing: -.045em; }
-.set h1, .set h2, .end h2 { text-shadow: 0 1px 0 #c65a8c, 1px 2px 0 #b04477, 1px 3px 0 #9a2f63, 2px 4px 0 #84204f, 2px 5px 0 #70143f, 5px 14px 18px rgb(60 0 30 / .5); } .set em { display: block; }
+.set h1, .set h2, .end h2 { text-shadow: 0 1px 0 #d9c3c8, 0 2px 0 #b893a0, 1px 3px 0 #8d5a6c, 1px 4px 0 #5c2337, 4px 14px 20px rgb(30 0 12 / .6); } .set em { display: block; }
 @media (min-aspect-ratio: 1/1) { .set-lines { max-width: min(560px, 36vw); } .set h1, .set h2 { font-size: clamp(2.6rem, 4.7vw, 5.2rem); } } .set p { font-size: 1.3rem; line-height: 1.45; max-width: 34ch; margin-top: 22px; text-shadow: 0 1px 10px rgb(90 0 45 / .6); } .set .btn { justify-self: start; min-height: 68px; padding: 0 44px; font-size: 1.3rem; }
-@media (max-aspect-ratio: 1/1) { .set-screen { align-items: stretch; } .set-words { width: calc(100% - 40px); grid-template-rows: auto 1fr; padding: 104px 0 max(30px, env(safe-area-inset-bottom)); text-align: center; } .set-lines { align-items: start; justify-self: center; } .set h1, .set h2 { font-size: clamp(2.5rem, 11vw, 4.6rem); } .set p { margin: 14px auto 0; font-size: 1.15rem; } .set .btn { align-self: end; justify-self: stretch; max-width: 460px; width: 100%; margin-inline: auto; } }
+@media (max-aspect-ratio: 1/1) { .set-screen { align-items: stretch; background-image: url(/stills/opening-tall.webp); } .set-words { width: calc(100% - 40px); grid-template-rows: auto 1fr; padding: 104px 0 max(30px, env(safe-area-inset-bottom)); text-align: center; } .set-lines { align-items: start; justify-self: center; } .set h1, .set h2 { font-size: clamp(2.5rem, 11vw, 4.6rem); } .set p { margin: 14px auto 0; font-size: 1.15rem; } .set .btn { align-self: end; justify-self: stretch; max-width: 460px; width: 100%; margin-inline: auto; } }
+
+.set .set-cue { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; margin: 0; font-size: 1.02rem; font-weight: 600; white-space: nowrap; transition: opacity .4s; }
+.set .set-cue::after { content: ""; display: block; width: 11px; height: 11px; margin: 5px auto 0; border: solid #fff; border-width: 0 2.5px 2.5px 0; rotate: 45deg; animation: nod 1.7s ease-in-out infinite; } .set:not([data-at="0"]) .set-cue { opacity: 0; }
+@keyframes nod { 50% { transform: translate(5px, 5px); } }
+@media (max-aspect-ratio: 1/1) { .set .set-cue { bottom: calc(max(30px, env(safe-area-inset-bottom)) + 88px); } }
+@media (prefers-reduced-motion: reduce) { .set-cue { display: none; } }
 
 /* the rest of the first page */
 .band:not(.dark) { background: var(--plaster); } .band + .band:not(.dark) { box-shadow: inset 0 1.5px 0 #fff, inset 0 0 0 .5px #d8c9df; }

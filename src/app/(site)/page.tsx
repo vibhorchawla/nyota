@@ -12,13 +12,13 @@ export default function Home() {
   return (
     <main>
       <Hero />
+      <SampleFlight />
       <section className="band">
         <div className="wrap">
           <div className="head"><h2>Pick a card. <em>Make it yours.</em></h2><Link className="more" href="/templates">See all templates</Link></div>
           <Gallery limit={10} />
         </div>
       </section>
-      <SampleFlight />
       <section className="band" id="how">
         <div className="wrap">
           <h2>From template <em>to invitation</em></h2>
