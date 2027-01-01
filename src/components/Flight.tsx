@@ -15,24 +15,25 @@ const fly = (card: Card, max: number): Promise<Ready | null> => buildFlight(card
 const moment = (card: Card, max: number): Promise<Ready | null> => buildMoment(card, max);
 
 /** The venue as one long shot, flown by scrolling. `children` arrive once the camera is inside. */
-export default function Flight({ card, intro, children }: { card: Card; intro?: string; children: ReactNode }) {
-  return <Scrub card={card} build={fly} legs={card.place.length} intro={intro} label={`A flight to ${card.text.venue || "the venue"}`}>{children}</Scrub>;
+export default function Flight({ card, intro, ahead, children }: { card: Card; intro?: string; ahead?: string; children: ReactNode }) {
+  return <Scrub card={card} ahead={ahead} build={fly} legs={card.place.length} intro={intro} label={`A flight to ${card.text.venue || "the venue"}`}>{children}</Scrub>;
 }
 /** The card's own moment in 3D, turned by scrolling. */
 export function MomentScene({ card }: { card: Card }) {
   return card.moment === "none" ? null : <Scrub card={card} build={moment} legs={1} className="moment" label={`${card.text.title}. ${MOMENTS[card.moment].line}.`} />;
 }
 
-function Scrub({ card, build, legs, intro, label, className = "", children }: { card: Card; build: (card: Card, max: number) => Promise<Ready | null>; legs: number; intro?: string; label: string; className?: string; children?: ReactNode }) {
+/** `ahead` is how far off screen it starts to get ready. */
+function Scrub({ card, build, legs, intro, label, ahead = "250% 0px", className = "", children }: { card: Card; build: (card: Card, max: number) => Promise<Ready | null>; legs: number; intro?: string; label: string; ahead?: string; className?: string; children?: ReactNode }) {
   const root = useRef<HTMLElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "250% 0px" });
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: ahead });
     io.observe(root.current!);
     return () => io.disconnect();
-  }, []);
+  }, [ahead]);
   useEffect(() => {
     if (!near) return;
     const box = root.current!;

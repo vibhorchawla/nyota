@@ -4,16 +4,19 @@ import { useState } from "react";
 import { GROUPS, TEMPLATES, type Group } from "@/lib/templates";
 import Thumb from "./Thumb";
 
+/** A few from every occasion, so the first page shows the range. */
+const MIXED = TEMPLATES.map((t) => ({ t, n: TEMPLATES.filter((x) => x.group === t.group).indexOf(t) })).sort((a, b) => a.n - b.n || GROUPS.indexOf(a.t.group) - GROUPS.indexOf(b.t.group)).map((x) => x.t);
+
 export default function Gallery({ limit }: { limit?: number }) {
-  const [group, setGroup] = useState<Group | "All">(limit ? "Weddings" : "All");
+  const [group, setGroup] = useState<Group | "All">("All");
   const [q, setQ] = useState("");
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const list = TEMPLATES.filter((t) => (group === "All" || t.group === group) && words.every((w) => `${t.name} ${t.tags} ${t.card.occasion}`.toLowerCase().includes(w)));
+  const list = (limit ? MIXED : TEMPLATES).filter((t) => (group === "All" || t.group === group) && words.every((w) => `${t.name} ${t.tags} ${t.card.occasion}`.toLowerCase().includes(w)));
   return (
     <>
       <div className="filters">
         <div role="group" aria-label="Occasion">
-          {(limit ? GROUPS : (["All", ...GROUPS] as const)).map((g) => <button key={g} aria-pressed={g === group} onClick={() => setGroup(g)}>{g}</button>)}
+          {(["All", ...GROUPS] as const).map((g) => <button key={g} aria-pressed={g === group} onClick={() => setGroup(g)}>{g}</button>)}
         </div>
         {!limit && <input type="search" aria-label="Search templates" placeholder="Search, e.g. nikah" value={q} onChange={(e) => setQ(e.target.value)} />}
       </div>

@@ -4,13 +4,11 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import Logo from "./Logo";
 
-const LINKS = [["/templates", "Templates"], ["/my", "My cards"]] as const;
+const LINKS = [["/templates", "Templates"], ["/#how", "How it works"], ["/#openings", "Openings"], ["/my", "My cards"]] as const;
 
 export default function Nav() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  // the first page has one thing to press, and it isn't up here
-  if (path === "/") return <header className="nav" data-home><Logo /></header>;
   return (
     <header className="nav" data-open={open || undefined}>
       <Logo />

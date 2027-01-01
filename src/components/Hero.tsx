@@ -35,7 +35,7 @@ export default function Hero() {
       if (shown && !still) id = requestAnimationFrame(frame);
     };
     const wake = () => { if (!id && shown) id = requestAnimationFrame(frame); };
-    const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; wake(); });
+    const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; box.dataset.on = String(shown); wake(); });
     io.observe(box);
     const move = (e: PointerEvent) => { if (e.pointerType !== "touch") [want[0], want[1]] = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]; };
     addEventListener("pointermove", move);
@@ -49,7 +49,7 @@ export default function Hero() {
     return () => { live = false; cancelAnimationFrame(id); io.disconnect(); removeEventListener("pointermove", move); removeEventListener("resize", wake); };
   }, []);
   return (
-    <section className="set" ref={root} data-at="0" data-ready={ready || undefined}>
+    <section className="set" ref={root} data-at="0" data-on="true" data-ready={ready || undefined}>
       <div className="set-screen">
         <canvas ref={screen} role="img" aria-label="Invitation cards standing on marble plinths, with brass bells and balloons" />
         <div className="set-words">

@@ -182,7 +182,7 @@ export function deepest({ d, w, h }: Near, kind: PlaceKind): Far {
   return at;
 }
 export function nearOf(im: HTMLImageElement): Near {
-  const [c, x] = canvas(im.naturalWidth, im.naturalHeight);
+  const [c, x] = canvas(im.naturalWidth, im.naturalHeight, true);
   x.drawImage(im, 0, 0);
   const px = x.getImageData(0, 0, c.width, c.height).data;
   return { d: Float32Array.from({ length: c.width * c.height }, (_, i) => px[i * 4] / 255), w: c.width, h: c.height };
@@ -204,9 +204,9 @@ function openSky({ d, w, h }: Near): Uint8Array | null {
   return share > 0.05 && share < 0.92 ? on : null;
 }
 
-const sized = (im: HTMLImageElement, max: number) => {
+const sized = (im: HTMLImageElement, max: number, read = false) => {
   const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
-  const [c, x] = canvas(im.naturalWidth * k, im.naturalHeight * k);
+  const [c, x] = canvas(im.naturalWidth * k, im.naturalHeight * k, read);
   x.imageSmoothingQuality = "high";
   x.drawImage(im, 0, 0, c.width, c.height);
   return [c, x] as const;
@@ -216,7 +216,7 @@ const sized = (im: HTMLImageElement, max: number) => {
 export function farOf(kind: PlaceKind, im: HTMLImageElement, near?: Near | null): Far {
   if (near) return deepest(near, kind);
   if (kind === "above" || kind === "detail") return DEFAULT_FAR[kind];
-  const [c, x] = sized(im, 220);
+  const [c, x] = sized(im, 220, true);
   const at = vanishing(x.getImageData(0, 0, c.width, c.height), DEFAULT_FAR[kind]);
   return kind === "front" ? [at[0], clamp(at[1], 0.42, 0.58)] : at;
 }
@@ -253,7 +253,7 @@ function skyBehind(pic: HTMLCanvasElement, mask: HTMLCanvasElement, air: string)
   bx.fillRect(0, 0, back.width, back.height);
   bx.globalAlpha = 0.8;
   for (const k of [2, 4, 8, 16, 32, 64]) {
-    const [s, sx] = canvas(k, Math.max(2, Math.round((k * pic.height) / pic.width)));
+    const [s, sx] = canvas(k, Math.max(2, Math.round((k * pic.height) / pic.width)), true);
     sx.imageSmoothingQuality = "high";
     sx.drawImage(fill, 0, 0, s.width, s.height);
     const d = sx.getImageData(0, 0, s.width, s.height);
@@ -282,7 +282,7 @@ const fadeTop = (pic: HTMLCanvasElement) => {
 export function buildSpace(kind: PlaceKind, im: HTMLImageElement, far: Far | undefined, max: number, near?: Near | null): Space {
   const [front] = sized(im, max);
   const ratio = front.width / front.height;
-  const [tiny, tx] = sized(im, 256);
+  const [tiny, tx] = sized(im, 256, true);
   const px = tx.getImageData(0, 0, tiny.width, tiny.height);
   const a = [0, 0, 0];
   const top = tiny.width * 6;
@@ -321,7 +321,7 @@ export function buildSpace(kind: PlaceKind, im: HTMLImageElement, far: Far | und
   }
 
   // what near things hide: from every torn edge, carry the far side in underneath, a ring at a time
-  const [small, sx] = canvas(w, h);
+  const [small, sx] = canvas(w, h, true);
   sx.drawImage(front, 0, 0, w, h);
   const paint = sx.getImageData(0, 0, w, h);
   const p = paint.data;

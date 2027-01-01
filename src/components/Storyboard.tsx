@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { FORMATS, MOMENTS, type Card } from "@/lib/card";
 import { DESIGN_NAMES } from "@/lib/directions";
 import { createFilm, timelineOf, type Scene } from "@/lib/engine/film";
+import { useNear } from "./useNear";
 
 const OPENS: Record<Card["opener"], string> = {
   doors: "Guests push the doors open.", envelope: "Guests break the wax seal.", curtain: "The velvet curtain gathers up.", ribbon: "Guests untie the ribbon.", bloom: "A lotus opens under their finger.",
@@ -35,10 +36,12 @@ function caption(card: Card, s: Scene): [string, string] {
 export default function Storyboard({ card, only }: { card: Card; only?: number }) {
   const box = useRef<HTMLOListElement>(null);
   const [drawn, setDrawn] = useState<Card | null>(null);
+  const near = useNear(box);
   const scenes = timelineOf(card).scenes.slice(0, only);
   const f = FORMATS[card.format];
   const width = 300;
   useEffect(() => {
+    if (!near) return;
     let live = true;
     void createFilm(card, width).then(async (film) => {
       const { scenes: all, hold } = film.timeline;
@@ -51,7 +54,7 @@ export default function Storyboard({ card, only }: { card: Card; only?: number }
       if (live) setDrawn(card);
     });
     return () => { live = false; };
-  }, [card, only]);
+  }, [card, only, near]);
   return (
     <ol className="frames" ref={box} aria-busy={drawn !== card}>
       {scenes.map((s, i) => {

@@ -8,7 +8,7 @@ export default function Tilt() {
     let on: HTMLElement | null = null;
     const move = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      const el = e.target instanceof Element ? e.target.closest<HTMLElement>(".stand") : null;
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement>(".stand, .tilts") : null;
       if (on && on !== el) for (const p of ["--ry", "--rx", "--gx"]) on.style.removeProperty(p);
       on = el;
       if (!el) return;

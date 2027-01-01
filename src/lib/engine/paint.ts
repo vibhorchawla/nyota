@@ -20,11 +20,12 @@ export const easeBack = (t: number) => {
 /** 0→1 between a and b */
 export const span = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 
-export function canvas(w: number, h: number): [HTMLCanvasElement, Ctx] {
+/** `read`: its pixels will be read back, which is slow to do from the graphics card. */
+export function canvas(w: number, h: number, read = false): [HTMLCanvasElement, Ctx] {
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(w));
   c.height = Math.max(1, Math.round(h));
-  return [c, c.getContext("2d")!];
+  return [c, c.getContext("2d", { willReadFrequently: read })!];
 }
 
 export function vgrad(ctx: Ctx, y0: number, y1: number, stops: [number, string][]) {
