@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lightCard, restoreCard, sanitizeCard, type PlaceKind } from "@/lib/card";
 import { inOrder, legsOf, viewOf, wordsAt } from "@/lib/engine/flight";
 import { timelineOf } from "@/lib/engine/film";
-import { depthAt, skyOf, vanishing, type Far } from "@/lib/engine/space";
+import { depthAt, edges, skyOf, spread, vanishing, type Far } from "@/lib/engine/space";
 import { fill } from "@/lib/fill";
 import { templateById, TEMPLATES } from "@/lib/templates";
 import { swapMedia } from "@/lib/upload";
@@ -38,6 +38,28 @@ describe("depth from a flat photo", () => {
     expect(Math.abs(u - 0.62)).toBeLessThan(0.07);
     expect(Math.abs(v - 0.42)).toBeLessThan(0.07);
   });
+  it("finds the nearest and furthest around every point", () => {
+    const [w, h] = [17, 11];
+    const d = Float32Array.from({ length: w * h }, (_, i) => ((i * 7919) % 101) / 101);
+    for (const r of [1, 2, 3, 6, 12]) for (const most of [true, false]) {
+      const got = spread({ d, w, h }, r, most);
+      for (let i = 0; i < d.length; i++) {
+        const near: number[] = [];
+        for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const [a, b] = [(i % w) + x, Math.floor(i / w) + y]; if (a >= 0 && b >= 0 && a < w && b < h) near.push(d[b * w + a]); }
+        expect(got[i]).toBe(most ? Math.max(...near) : Math.min(...near));
+      }
+    }
+  });
+  it("tells ground running towards the camera from the edge of something", () => {
+    const [w, h] = [40, 40];
+    const at = (f: (x: number, y: number) => number) => Float32Array.from({ length: w * h }, (_, i) => f(i % w, Math.floor(i / w)));
+    for (const r of [3, 6]) {
+      const mid = 20 * w + 20;
+      expect(edges({ d: at((_, y) => y * 0.024), w, h }, r)[mid]).toBe(0);
+      expect(edges({ d: at((x) => (x < 20 ? 0.2 : 0.5)), w, h }, r)[mid]).toBeGreaterThan(0.9);
+      expect(edges({ d: at((x) => (x < 20 ? 0.2 : 0.5)), w, h }, r)[mid + 12]).toBe(0);
+    }
+  });
   it("separates sky from building, and reports none indoors", () => {
     const sky = skyOf(paint(60, 60, (x, y) => (y < 20 || (x < 15 && y < 40) ? [120, 170, 235] : [150, 90, 50])))!;
     expect(sky[5 * 60 + 30]).toBe(1);
@@ -62,14 +84,15 @@ describe("the flight", () => {
     }
   });
   it("never backs away, and ends level with the picture", () => {
-    for (const kind of KINDS) for (const wide of [0.46, 1, 1.9]) for (const sky of [false, true]) {
+    for (const nth of [0, 1, 2]) for (const last of [true, false]) for (const kind of KINDS) for (const wide of [0.46, 1, 1.9]) for (const sky of [false, true]) {
       let z = -1;
       for (let p = 0; p <= 1.001; p += 0.05) {
-        const v = viewOf({ kind, far: [0.5, 0.5], ratio: 1.5, sky, reach: 5, clear: 2, calm: 1 }, Math.min(1, p), wide, 0, true);
+        const v = viewOf({ kind, far: [0.5, 0.5], ratio: 1.5, sky, reach: 5, clear: 2, calm: 1 }, Math.min(1, p), wide, 0, true, { nth, last, bold: 1 });
         expect(v.z).toBeGreaterThanOrEqual(z);
+        expect(v.z).toBeLessThan(5);
         z = v.z;
       }
-      expect(Math.abs(viewOf({ kind, far: [0.5, 0.5], ratio: 1.5, sky, reach: 5, clear: 2, calm: 1 }, 1, wide, 0, true).oy)).toBeLessThan(0.01);
+      expect(Math.abs(viewOf({ kind, far: [0.5, 0.5], ratio: 1.5, sky, reach: 5, clear: 2, calm: 1 }, 1, wide, 0, true, { nth, last, bold: 1 }).oy)).toBeLessThan(0.01);
     }
   });
 });

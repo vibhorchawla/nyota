@@ -61,26 +61,31 @@ export function buildPlate(shot: Shot, im: Picture, st: Stage, grade: Grade | nu
   const fx = small ? shot.sx : shot.fx;
   const ox = clamp(c.width / 2 - fx * w, c.width - w, 0);
   const oy = clamp(c.height * 0.5 - shot.fy * h, c.height - h, 0);
-  x.imageSmoothingQuality = "high";
-  x.drawImage(im, ox, oy, w, h);
-  if (grade && grade.strength > 0) {
-    const g = x.createLinearGradient(0, 0, 0, c.height);
+  const lay = (x: Ctx, k: number) => {
+    const [cw, ch] = [c.width * k, c.height * k];
+    x.imageSmoothingQuality = "high";
+    x.drawImage(im, ox * k, oy * k, w * k, h * k);
+    if (!grade || grade.strength <= 0) return;
+    const g = x.createLinearGradient(0, 0, 0, ch);
     grade.sky.forEach((col, i) => g.addColorStop(i / 2, col));
     x.fillStyle = g;
     x.globalAlpha = grade.strength;
     x.globalCompositeOperation = "soft-light";
-    x.fillRect(0, 0, c.width, c.height);
+    x.fillRect(0, 0, cw, ch);
     x.globalAlpha = grade.strength * 0.3;
     x.globalCompositeOperation = "color";
-    x.fillRect(0, 0, c.width, c.height);
+    x.fillRect(0, 0, cw, ch);
     x.globalAlpha = 1;
     x.globalCompositeOperation = "source-over";
-  }
-  const [tiny, ty] = canvas(8, 8);
-  ty.drawImage(c, c.width * 0.18, c.height * 0.2, c.width * 0.64, c.height * 0.6, 0, 0, 8, 8);
-  const d = ty.getImageData(0, 0, tiny.width, tiny.height).data;
+  };
+  lay(x, 1);
+  // brightness is read from a thumbnail made the same way: reading the full picture back would stall the page
+  const k = 50 / Math.max(c.width, c.height);
+  const [tiny, ty] = canvas(c.width * k, c.height * k, true);
+  lay(ty, k);
+  const d = ty.getImageData(Math.round(tiny.width * 0.18), Math.round(tiny.height * 0.2), Math.max(1, Math.round(tiny.width * 0.64)), Math.max(1, Math.round(tiny.height * 0.6))).data;
   let glare = 0;
-  for (let i = 0; i < d.length; i += 4) glare += (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255 / 64;
+  for (let i = 0; i < d.length; i += 4) glare += (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255 / (d.length / 4);
   const at = (u: number, v: number): [number, number] => [((ox + u * w) / c.width) * W, ((oy + v * h) / c.height) * H];
   const [px, py] = at(fx, shot.fy);
   const line = shot.water ? clamp(at(0, shot.water)[1], 0, H) : H;
