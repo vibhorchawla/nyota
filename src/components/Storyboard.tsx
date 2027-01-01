@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { FORMATS, type Card } from "@/lib/card";
+import { FORMATS, MOMENTS, type Card } from "@/lib/card";
 import { DESIGN_NAMES } from "@/lib/directions";
 import { createFilm, timelineOf, type Scene } from "@/lib/engine/film";
 
@@ -24,6 +24,7 @@ function caption(card: Card, s: Scene): [string, string] {
     case "photo": return card.photos.length ? [`Your photo ${s.n! + 1}`, "It gets a moment to itself."] : ["A picture of the day", "From our library. Yours can replace it."];
     case "message": return ["Your note", NOTE[card.journey.note]];
     case "event": return [card.events[s.n!]?.name || "A function", "With its own picture, time and place."];
+    case "moment": return [MOMENTS[card.moment].name, `In 3D. ${MOMENTS[card.moment].line}.`];
     case "place": return ["The venue", `Flown through in 3D, from ${card.place.length} photo${card.place.length > 1 ? "s" : ""}. Guests steer it by scrolling.`];
     case "date": return ["The date", card.text.date ? DATE[card.journey.date] : "Still to be added."];
     default: return ["The goodbye", card.rsvp ? "Your closing line, then a place to reply." : "Your closing line."];
@@ -44,7 +45,7 @@ export default function Storyboard({ card, only }: { card: Card; only?: number }
       for (const [i, s] of all.slice(0, only).entries()) {
         if (!live) return;
         const ctx = box.current?.querySelectorAll("canvas")[i]?.getContext("2d");
-        if (ctx) film.draw(ctx, s.kind === "open" ? hold : s.start + s.dur * 0.72, 4);
+        if (ctx) film.draw(ctx, s.kind === "open" ? hold : s.start + s.dur * (s.kind === "moment" ? 0.55 : 0.72), 4);
         await new Promise((r) => setTimeout(r));
       }
       if (live) setDrawn(card);

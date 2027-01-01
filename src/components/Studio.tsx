@@ -3,11 +3,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DATES, FIRSTS, FONTS, FORMATS, FRAMES, lightCard, MAX_PHOTOS, monogramOf, MUSIC, NOTES, OPENERS, PARTICLES, restoreCard, sanitizeCard, SHOWS, TEXT_LIMITS, WORLDS,
-  type Card, type Format, type Journey, type Palette, type TextKey, type World,
-} from "@/lib/card";
+  type Card, type Format, type Journey, type Palette, type TextKey, type World, MOMENTS, type Moment } from "@/lib/card";
 import { worldPalette } from "@/lib/composer";
 import { newDesign, newJourney } from "@/lib/journey";
 import VenuePhotos from "./VenuePhotos";
+import { MomentLoop } from "./Flight";
 import { shrinkImage, shrinkSong } from "@/lib/media";
 import { loadDraft, myCards, saveDraft, savePreview } from "@/lib/mine";
 import { album, isPhoto, shotOf, WORLD_PHOTOS } from "@/lib/photos";
@@ -318,6 +318,13 @@ export default function Studio({ first }: { first?: Card }) {
         <p className="note">Draws a new design, opening and reveals that suit the occasion.</p>
       </div>
       <Chips label="They open it by" set={OPENERS} value={card.opener} onPick={(opener) => reopen({ opener })} />
+      <fieldset>
+        <legend>The 3D moment after the names</legend>
+        <div className="chips">
+          {(Object.keys(MOMENTS) as Moment[]).map((m) => <button key={m} type="button" title={MOMENTS[m].line} aria-pressed={m === card.moment} onClick={() => set({ moment: m })}>{MOMENTS[m].name}</button>)}
+        </div>
+        {card.moment !== "none" && <figure className="comes"><MomentLoop key={card.moment} card={card} /><figcaption>{MOMENTS[card.moment].line}.</figcaption></figure>}
+      </fieldset>
       <Chips label="They reach the note through" set={NOTES} value={card.journey.note} onPick={(v) => step("note", v)} />
       <Chips label="They find the date with" set={DATES} value={card.journey.date} onPick={(v) => step("date", v)} />
       <Chips label={card.events.length ? "Functions are shown as" : "Your photos are shown as"} set={SHOWS} value={card.journey.shows} onPick={(v) => step("shows", v)} />
@@ -384,7 +391,7 @@ export default function Studio({ first }: { first?: Card }) {
   const pictures = (
     <div className="look">
       <fieldset>
-        <legend>Your venue, in 3D</legend>
+        <legend>Your venue in 3D (optional)</legend>
         <VenuePhotos card={card} place={card.place} onChange={(place) => set({ place })} />
       </fieldset>
       <fieldset>

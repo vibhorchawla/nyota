@@ -114,17 +114,95 @@ export function skyOf({ data, width: w, height: h }: Pixels): Uint8Array | null 
   return share > 0.05 && share < 0.9 ? sky : null;
 }
 
+/** One sheet of a space: a picture (see-through where it has been cut) and how far each part of it is. */
+export type Sheet = { pic: HTMLCanvasElement; z: (u: number, v: number) => number; /** how far it carries on above the photo */ up: number };
 export type Space = {
   kind: PlaceKind;
   far: Far;
   /** Width over height. */
   ratio: number;
-  /** Everything but the sky, and the sky carried on behind it. Without a sky, `back` is null. */
-  front: HTMLCanvasElement;
-  back: HTMLCanvasElement | null;
+  /** Furthest first: the sky, what near things hide, then the photo itself. */
+  sheets: Sheet[];
+  sky: boolean;
+  /** How far away the place the camera heads for is. */
+  reach: number;
+  /** How far away the nearest thing in its way is. */
+  clear: number;
+  /** 1 for a plain space, less for one full of edges, which a big move would pull apart. */
+  calm: number;
   /** A plain colour close to the top of the picture. */
   air: string;
 };
+
+/** How near each part of a photo is, 0..1, as read by the depth model. */
+export type Near = { d: Float32Array; w: number; h: number };
+const BEYOND = 8;
+const away = (near: number) => 1 / (near * (1 - 1 / BEYOND) + 1 / BEYOND);
+const SKY = 0.014;
+
+/** The largest (or smallest) value within `r` of each point. */
+export function spread({ d, w, h }: Near, r: number, most: boolean): Float32Array {
+  const pick = most ? Math.max : Math.min;
+  const run = (src: Float32Array, step: number, span: number, lines: number, next: number) => {
+    const out = new Float32Array(src.length);
+    for (let l = 0; l < lines; l++) for (let i = 0; i < span; i++) {
+      let v = src[l * next + i * step];
+      for (let k = Math.max(0, i - r); k <= Math.min(span - 1, i + r); k++) v = pick(v, src[l * next + k * step]);
+      out[l * next + i * step] = v;
+    }
+    return out;
+  };
+  return run(run(d, 1, w, h, w), w, h, w, 1);
+}
+const sampler = (d: Float32Array, w: number, h: number) => (u: number, v: number) => {
+  const x = clamp(u * w - 0.5, 0, w - 1);
+  const y = clamp(v * h - 0.5, 0, h - 1);
+  const [i, j] = [Math.floor(x), Math.floor(y)];
+  const [a, b] = [Math.min(w - 1, i + 1), Math.min(h - 1, j + 1)];
+  return lerp(lerp(d[j * w + i], d[j * w + a], x - i), lerp(d[b * w + i], d[b * w + a], x - i), y - j);
+};
+
+/** The furthest place near the middle, which is where a person would walk to. */
+export function deepest({ d, w, h }: Near, kind: PlaceKind): Far {
+  const [cu, cv] = DEFAULT_FAR[kind];
+  const open = kind === "above" || kind === "front";
+  let best = -1;
+  let at: Far = [cu, cv];
+  for (let v = 0.2; v <= 0.8; v += 0.04) for (let u = 0.16; u <= 0.85; u += 0.04) {
+    let sum = 0;
+    let n = 0;
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) {
+      const near = d[clamp(Math.round((v + y * 0.012) * h), 0, h - 1) * w + clamp(Math.round((u + x * 0.012) * w), 0, w - 1)];
+      sum += open && near < SKY ? 0 : 1 - near;
+      n++;
+    }
+    const score = (sum / n) * Math.exp(-(((u - cu) / 0.3) ** 2 + ((v - cv) / 0.3) ** 2));
+    if (score > best) [best, at] = [score, [Math.round(u * 100) / 100, Math.round(v * 100) / 100]];
+  }
+  return at;
+}
+export function nearOf(im: HTMLImageElement): Near {
+  const [c, x] = canvas(im.naturalWidth, im.naturalHeight);
+  x.drawImage(im, 0, 0);
+  const px = x.getImageData(0, 0, c.width, c.height).data;
+  return { d: Float32Array.from({ length: c.width * c.height }, (_, i) => px[i * 4] / 255), w: c.width, h: c.height };
+}
+/** Sky in a depth picture: as far as can be, and joined to the top edge. */
+function openSky({ d, w, h }: Near): Uint8Array | null {
+  const on = new Uint8Array(w * h);
+  const queue: number[] = [];
+  const add = (p: number) => { if (!on[p] && d[p] < SKY) { on[p] = 1; queue.push(p); } };
+  for (let x = 0; x < w; x++) add(x);
+  while (queue.length) {
+    const p = queue.pop()!;
+    if (p % w) add(p - 1);
+    if (p % w < w - 1) add(p + 1);
+    if (p >= w) add(p - w);
+    if (p < w * (h - 1)) add(p + w);
+  }
+  const share = on.reduce((a, b) => a + b, 0) / on.length;
+  return share > 0.05 && share < 0.92 ? on : null;
+}
 
 const sized = (im: HTMLImageElement, max: number) => {
   const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
@@ -135,15 +213,74 @@ const sized = (im: HTMLImageElement, max: number) => {
 };
 
 /** The furthest point of a picture, when nobody has said. */
-export function farOf(kind: PlaceKind, im: HTMLImageElement): Far {
+export function farOf(kind: PlaceKind, im: HTMLImageElement, near?: Near | null): Far {
+  if (near) return deepest(near, kind);
   if (kind === "above" || kind === "detail") return DEFAULT_FAR[kind];
   const [c, x] = sized(im, 220);
   const at = vanishing(x.getImageData(0, 0, c.width, c.height), DEFAULT_FAR[kind]);
   return kind === "front" ? [at[0], clamp(at[1], 0.42, 0.58)] : at;
 }
 
-export function buildSpace(kind: PlaceKind, im: HTMLImageElement, far: Far | undefined, max: number): Space {
-  const [front, fx] = sized(im, max);
+/** A mask the size of a small grid, as a canvas whose opacity is `a`. */
+function veil(w: number, h: number, a: (i: number) => number) {
+  const [c, x] = canvas(w, h);
+  const md = x.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) md.data[i * 4 + 3] = a(i) * 255;
+  x.putImageData(md, 0, 0);
+  return c;
+}
+const keep = (pic: HTMLCanvasElement, mask: HTMLCanvasElement, op: GlobalCompositeOperation) => {
+  const x = pic.getContext("2d")!;
+  x.globalCompositeOperation = op;
+  x.imageSmoothingQuality = "high";
+  x.drawImage(mask, 0, 0, pic.width, pic.height);
+  x.globalCompositeOperation = "source-over";
+};
+const copy = (pic: HTMLCanvasElement) => {
+  const [c, x] = canvas(pic.width, pic.height);
+  x.drawImage(pic, 0, 0);
+  return c;
+};
+
+/** The sky carried on behind everything that stands in front of it, coarse to fine. `mask` is solid where the sky is. */
+function skyBehind(pic: HTMLCanvasElement, mask: HTMLCanvasElement, air: string) {
+  const [fill, gx] = canvas(mask.width, mask.height);
+  gx.drawImage(pic, 0, 0, fill.width, fill.height);
+  keep(fill, mask, "destination-in");
+  const [back, bx] = canvas(pic.width, pic.height);
+  bx.imageSmoothingQuality = "high";
+  bx.fillStyle = air;
+  bx.fillRect(0, 0, back.width, back.height);
+  bx.globalAlpha = 0.8;
+  for (const k of [2, 4, 8, 16, 32, 64]) {
+    const [s, sx] = canvas(k, Math.max(2, Math.round((k * pic.height) / pic.width)));
+    sx.imageSmoothingQuality = "high";
+    sx.drawImage(fill, 0, 0, s.width, s.height);
+    const d = sx.getImageData(0, 0, s.width, s.height);
+    for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 40 ? 255 : 0;
+    sx.putImageData(d, 0, 0);
+    bx.drawImage(s, 0, 0, back.width, back.height);
+  }
+  bx.globalAlpha = 1;
+  const own = copy(pic);
+  keep(own, mask, "destination-in");
+  bx.drawImage(own, 0, 0);
+  return back;
+}
+
+const fadeTop = (pic: HTMLCanvasElement) => {
+  const x = pic.getContext("2d")!;
+  const g = x.createLinearGradient(0, 0, 0, pic.height * 0.1);
+  g.addColorStop(0, "#000");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  x.globalCompositeOperation = "destination-out";
+  x.fillStyle = g;
+  x.fillRect(0, 0, pic.width, pic.height * 0.1);
+  x.globalCompositeOperation = "source-over";
+};
+
+export function buildSpace(kind: PlaceKind, im: HTMLImageElement, far: Far | undefined, max: number, near?: Near | null): Space {
+  const [front] = sized(im, max);
   const ratio = front.width / front.height;
   const [tiny, tx] = sized(im, 256);
   const px = tx.getImageData(0, 0, tiny.width, tiny.height);
@@ -151,52 +288,93 @@ export function buildSpace(kind: PlaceKind, im: HTMLImageElement, far: Far | und
   const top = tiny.width * 6;
   for (let i = 0; i < top; i++) for (let c = 0; c < 3; c++) a[c] += px.data[i * 4 + c] / top;
   const air = `rgb(${a.map(Math.round).join(" ")})`;
-  const out = { kind, far: far ?? farOf(kind, im), ratio, front, back: null, air };
-  const sky = kind === "above" || kind === "front" ? skyOf(px) : null;
-  if (!sky) return out;
-
-  // the sky, cut a little small so the building keeps its edge
-  const { width: w, height: h } = tiny;
-  const [mask, mx] = canvas(w, h);
-  const md = mx.createImageData(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let all = 1;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) all &= sky[clamp(y + dy, 0, h - 1) * w + clamp(x + dx, 0, w - 1)];
-    md.data[(y * w + x) * 4 + 3] = all * 255;
-  }
-  mx.putImageData(md, 0, 0);
-
-  // carry the sky's colours down behind everything, coarse to fine
-  const [fill, gx] = canvas(tiny.width, tiny.height);
-  gx.drawImage(tiny, 0, 0);
-  gx.globalCompositeOperation = "destination-in";
-  gx.drawImage(mask, 0, 0);
-  const [back, bx] = canvas(front.width, front.height);
-  bx.imageSmoothingQuality = "high";
-  for (const k of [2, 4, 8, 16, 32, 64]) {
-    const [s, sx] = canvas(k, Math.max(2, Math.round(k / ratio)));
-    sx.imageSmoothingQuality = "high";
-    sx.drawImage(fill, 0, 0, s.width, s.height);
-    const d = sx.getImageData(0, 0, s.width, s.height);
-    for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 40 ? 255 : 0;
-    sx.putImageData(d, 0, 0);
-    if (k === 2) {
-      bx.fillStyle = air;
-      bx.fillRect(0, 0, back.width, back.height);
+  const at = far ?? farOf(kind, im, near);
+  const outside = kind === "above" || kind === "front";
+  if (!near) {
+    const sky = outside ? skyOf(px) : null;
+    const sheets: Sheet[] = [];
+    if (sky) {
+      // the sky, cut a little small so the building keeps its edge
+      const { width: w, height: h } = tiny;
+      const inner = spread({ d: Float32Array.from(sky), w, h }, 1, false);
+      const mask = veil(w, h, (i) => inner[i]);
+      sheets.push({ pic: skyBehind(front, mask, air), z: () => SKY_AWAY, up: 1.7 });
+      keep(front, mask, "destination-out");
     }
-    bx.globalAlpha = 0.8;
-    bx.drawImage(s, 0, 0, back.width, back.height);
+    sheets.push({ pic: front, z: (u, v) => depthAt(kind, at, u, v), up: sky ? 0 : SKIRT });
+    return { kind, far: at, ratio, sheets, sky: !!sky, reach: depthAt(kind, at, ...at), clear: 3, calm: 1, air };
   }
-  bx.globalAlpha = 1;
-  const [own, ox] = canvas(front.width, front.height);
-  ox.drawImage(front, 0, 0);
-  ox.globalCompositeOperation = "destination-in";
-  ox.drawImage(mask, 0, 0, own.width, own.height);
-  bx.drawImage(own, 0, 0);
 
-  fx.globalCompositeOperation = "destination-out";
-  fx.drawImage(mask, 0, 0, front.width, front.height);
-  return { ...out, back };
+  const { w, h } = near;
+  const sky = outside ? openSky(near) : null;
+  // near things keep a thin rim of what is behind them, so every cut falls on the far side of an edge
+  const d = spread(near, 3, true);
+  const hi = spread({ d, w, h }, 3, true);
+  const lo = spread({ d, w, h }, 3, false);
+  const torn = (i: number) => clamp((hi[i] - lo[i] - 0.05) / 0.06);
+  const sheets: Sheet[] = [];
+  let gone: HTMLCanvasElement | null = null;
+  if (sky) {
+    const inner = spread({ d: Float32Array.from(sky), w, h }, 2, false);
+    gone = veil(w, h, (i) => inner[i]);
+    sheets.push({ pic: skyBehind(front, gone, air), z: () => SKY_AWAY, up: 1.7 });
+  }
+
+  // what near things hide: from every torn edge, carry the far side in underneath, a ring at a time
+  const [small, sx] = canvas(w, h);
+  sx.drawImage(front, 0, 0, w, h);
+  const paint = sx.getImageData(0, 0, w, h);
+  const p = paint.data;
+  const behind = Float32Array.from(d);
+  const filled = new Uint8Array(w * h);
+  let edge: number[] = [];
+  for (let i = 0; i < d.length; i++) if (hi[i] - lo[i] > 0.07 && d[i] - lo[i] < (hi[i] - lo[i]) * 0.35) edge.push(i);
+  for (let ring = 0; ring < w * 0.13 && edge.length; ring++) {
+    const next = new Map<number, number[]>();
+    for (const i of edge) {
+      const x = i % w;
+      for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (j < 0 || j >= d.length || filled[j] || d[j] < behind[i] + 0.05) continue;
+        const from = next.get(j);
+        if (from) from.push(i);
+        else next.set(j, [i]);
+      }
+    }
+    edge = [];
+    for (const [j, from] of next) {
+      const lowest = Math.min(...from.map((i) => behind[i]));
+      const same = from.filter((i) => behind[i] < lowest + 0.05);
+      behind[j] = lowest;
+      for (let c = 0; c < 3; c++) p[j * 4 + c] = same.reduce((n, i) => n + p[i * 4 + c], 0) / same.length;
+      filled[j] = 1;
+      edge.push(j);
+    }
+  }
+  sx.putImageData(paint, 0, 0);
+  const soft = copy(small);
+  soft.getContext("2d")!.filter = "blur(3px)";
+  soft.getContext("2d")!.drawImage(small, 0, 0);
+  const cut = Float32Array.from(filled);
+  const wide = spread({ d: cut, w, h }, 1, true);
+  keep(soft, veil(w, h, (i) => wide[i]), "destination-in");
+  const hidden = copy(front);
+  hidden.getContext("2d")!.drawImage(soft, 0, 0, hidden.width, hidden.height);
+  if (sky) keep(hidden, veil(w, h, (i) => (behind[i] < 0.045 ? 1 : 0)), "destination-out");
+  const rear = sampler(behind, w, h);
+  sheets.push({ pic: hidden, z: (u, v) => away(rear(u, v)) * 1.01, up: sky ? 0 : SKIRT });
+
+  if (gone) keep(front, gone, "destination-out");
+  keep(front, veil(w, h, torn), "destination-out");
+  // anything that ran off the top of the photo fades into the sky above it
+  if (sky) for (const pic of [hidden, front]) fadeTop(pic);
+  const face = sampler(d, w, h);
+  sheets.push({ pic: front, z: (u, v) => away(face(u, v)), up: sky ? 0 : SKIRT });
+  const around = [[0, 0], [0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]].map(([x, y]) => away(face(clamp(at[0] + x), clamp(at[1] + y)))).sort((m, n) => m - n);
+  // the nearest thing in the camera's way decides how far it may go
+  const way: number[] = [];
+  for (let y = -0.26; y <= 0.26; y += 0.02) for (let x = -0.26; x <= 0.26; x += 0.02) way.push(away(face(clamp(at[0] + x / Math.max(1, ratio)), clamp(at[1] + y))));
+  way.sort((m, n) => m - n);
+  return { kind, far: at, ratio, sheets, sky: !!sky, reach: around[2], clear: way[Math.floor(way.length * 0.04)], calm: clamp(1.25 - (d.reduce((n, _, i) => n + (torn(i) > 0.5 ? 1 : 0), 0) / d.length) * 4.5, 0.3, 1), air };
 }
 
 /* ---------- drawing it ---------- */
@@ -205,25 +383,26 @@ export function buildSpace(kind: PlaceKind, im: HTMLImageElement, far: Far | und
 export type View = { x: number; y: number; z: number; /** centre of the frame */ ox: number; oy: number; /** how much of the picture's height is in frame */ s: number };
 
 const VERT = `#version 300 es
-in vec3 p; uniform vec3 cam; uniform vec4 lens; uniform float ratio; out vec2 uv;
+in vec3 p; uniform vec3 cam; uniform vec4 lens; uniform float ratio; out vec2 uv; out float near;
 void main() {
   uv = p.xy;
   float w = p.z - cam.z;
   vec2 at = vec2((p.x - .5) * ratio, .5 - p.y) * p.z - cam.xy;
-  gl_Position = vec4((at - lens.xy * w) / lens.zw, w - .08, w);
+  gl_Position = vec4((at - lens.xy * w) / lens.zw, w - .08, w); near = w;
 }`;
 const FRAG = `#version 300 es
-precision mediump float; in vec2 uv; uniform sampler2D pic; out vec4 col;
+precision mediump float; in vec2 uv; in float near; uniform sampler2D pic; out vec4 col;
 void main() {
   vec2 m = 1. - abs(1. - mod(abs(uv), 2.));
-  col = texture(pic, m);
+  // things about to pass the lens melt away rather than snap
+  col = texture(pic, m) * smoothstep(.1, .42, near);
   if (col.a < .02) discard;
 }`;
 
 type Gpu = { gl: WebGL2RenderingContext; el: HTMLCanvasElement; at: (n: string) => WebGLUniformLocation | null; made: Map<HTMLCanvasElement, { tex: WebGLTexture; buf: WebGLBuffer; n: number }>; grid: WebGLBuffer };
 let gpu: Gpu | null | undefined;
-const COLS = 72;
-const ROWS = 96;
+const COLS = 150;
+const ROWS = 180;
 /** The picture carries on past its edges, mirrored, so a sideways move never shows a gap. */
 const SKIRT = 0.16;
 
@@ -264,7 +443,7 @@ function upload(g: Gpu, pic: HTMLCanvasElement, depth: (u: number, v: number) =>
   const { gl, made } = g;
   const had = made.get(pic);
   if (had) return had;
-  if (made.size > 15) {
+  if (made.size > 17) {
     const [k, old] = made.entries().next().value!;
     gl.deleteTexture(old.tex);
     gl.deleteBuffer(old.buf);
@@ -310,10 +489,8 @@ export function renderSpace(sp: Space, v: View, w: number, h: number): HTMLCanva
   gl.uniform3f(at("cam"), v.x, v.y, v.z);
   gl.uniform4f(at("lens"), v.ox, v.oy, (v.s * w) / h / 2, v.s / 2);
   gl.uniform1f(at("ratio"), sp.ratio);
-  const layers = [[sp.back, () => SKY_AWAY, 1.7], [sp.front, (u: number, y: number) => depthAt(sp.kind, sp.far, u, y), sp.back ? 0 : SKIRT]] as const;
-  for (const [pic, depth, up] of layers) {
-    if (!pic) continue;
-    const m = upload(gpu, pic, depth, up);
+  for (const { pic, z, up } of sp.sheets) {
+    const m = upload(gpu, pic, z, up);
     gl.bindTexture(gl.TEXTURE_2D, m.tex);
     gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);

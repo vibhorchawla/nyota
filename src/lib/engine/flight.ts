@@ -4,12 +4,12 @@
  * preview and the finished video all show the same thing.
  */
 import { luminance, mix, PLACE_KINDS, type Card, type PlaceKind, type PlaceShot } from "../card";
-import { shotOf } from "../photos";
+import { isPhoto, shotOf } from "../photos";
 import { rngFrom } from "../rng";
 import { tinted } from "./openers";
 import { clamp, ease, lerp, light, span, TAU, type Ctx } from "./paint";
 import { loadImage } from "./photo";
-import { buildSpace, renderSpace, type Space, type View } from "./space";
+import { buildSpace, nearOf, renderSpace, type Space, type View } from "./space";
 
 export const PLACE_ORDER = Object.keys(PLACE_KINDS) as PlaceKind[];
 export const inOrder = (place: PlaceShot[]) => [...place].sort((a, b) => PLACE_ORDER.indexOf(a.kind) - PLACE_ORDER.indexOf(b.kind));
@@ -41,33 +41,36 @@ export function viewOf(...[sp, p, wide, t, opening]: Parameters<typeof path>): V
   const v = path(sp, p, wide, t, opening);
   return { ...v, x: v.x + v.z * (sp.far[0] - 0.5) * sp.ratio, y: v.y + v.z * (0.5 - sp.far[1]) };
 }
-function path(sp: Pick<Space, "kind" | "far" | "ratio"> & { back: unknown }, p: number, wide: number, t: number, opening: boolean): View {
-  const s = Math.min(1, sp.ratio / wide) * (sp.back ? 0.96 : 0.9);
+function path(sp: Pick<Space, "kind" | "far" | "ratio" | "sky" | "reach" | "clear" | "calm">, p: number, wide: number, t: number, opening: boolean): View {
+  const s = Math.min(1, sp.ratio / wide) * (sp.sky ? 0.96 : 0.9);
   const [fu, fv] = sp.far;
   const slack = Math.max(0, (sp.ratio - s * wide) / 2);
   const ox = clamp((fu - 0.5) * sp.ratio, -slack, slack);
   const roomY = (1 - s) / 2;
   const oy = clamp(0.5 - fv, -roomY, roomY);
   const e = ease(p);
-  const sway = Math.sin(t * 0.35) * 0.012;
+  const sway = Math.sin(t * 0.35) * 0.008;
+  // sideways and forward moves are only as bold as the space allows
+  const side = clamp(sp.clear * 0.3, 0.25, 1) * sp.calm;
+  const go = (share: number) => Math.min(sp.reach * share, sp.clear * 0.6) * sp.calm;
   switch (sp.kind) {
     case "above": {
       // from up among the clouds, tilting down as the ground comes up
       const down = ease(span(p, 0, 0.5));
-      const up = sp.back ? 0.5 + s * 0.42 : oy;
-      return { x: lerp(-0.3, 0.06, e) + sway, y: lerp(sp.back ? 0.55 : 0.16, 0, down), z: lerp(0, 0.75, p * p), ox, oy: lerp(up, oy, down), s };
+      const up = sp.sky ? 0.5 + s * 0.42 : oy;
+      return { x: side * lerp(-0.3, 0.06, e) + sway, y: lerp(sp.sky ? 0.55 : 0.16, 0, down), z: lerp(0, go(0.2), p * p), ox, oy: lerp(up, oy, down), s };
     }
     case "front": {
       // an upright picture on a wide screen is read from its roof down
       const tall = s < 0.7;
       const down = ease(span(p, tall ? 0.12 : 0, tall ? 0.8 : opening ? 0.55 : 0.4));
-      const up = Math.max(sp.back ? (opening ? 0.5 + s * 0.3 : Math.min(0.5, oy + s * 0.2)) : oy, tall ? 0.5 - s * 0.46 : oy);
-      return { x: lerp(-0.34, 0.05, e) + sway, y: lerp(0.24, 0, down), z: lerp(0, 1.5, p ** 1.4), ox, oy: lerp(up, oy, down), s };
+      const up = Math.max(sp.sky ? (opening ? 0.5 + s * 0.3 : Math.min(0.5, oy + s * 0.2)) : oy, tall ? 0.5 - s * 0.46 : oy);
+      return { x: side * lerp(-0.3, 0.05, e) + sway, y: side * lerp(0.24, 0, down), z: lerp(0, go(0.34), p ** 1.4), ox, oy: lerp(up, oy, down), s };
     }
     case "inside":
-      return { x: lerp(-0.16, 0.05, e) + sway, y: lerp(0.07, -0.02, e), z: lerp(0, 1.5, 1 - (1 - p) ** 1.7), ox, oy, s };
+      return { x: side * lerp(-0.16, 0.05, e) + sway, y: lerp(0.07, -0.02, e), z: lerp(0, go(0.34), 1 - (1 - p) ** 1.7), ox, oy, s };
     default:
-      return { x: lerp(-0.12, 0.08, e) + sway, y: lerp(0.06, 0, e), z: lerp(0, 0.6, p), ox, oy, s };
+      return { x: side * lerp(-0.14, 0.1, e) + sway, y: lerp(0.06, 0, e), z: lerp(0, go(0.26), p), ox, oy, s };
   }
 }
 
@@ -78,18 +81,21 @@ export type Flight = {
   kinds: PlaceKind[];
 };
 
+/** The depth read from a maker's photo travels with it; library pictures have theirs beside them. */
+const depthFor = (s: PlaceShot) => (s.depth ? loadImage(s.depth) : isPhoto(s.photo) ? loadImage(`/photos/depth/${s.photo}.jpg`) : null);
+
 /** `max` is the longest side to keep each picture at. Null when none of the pictures can be read. */
 export async function buildFlight(card: Card, max: number): Promise<Flight | null> {
   const got = await Promise.all([
-    ...inOrder(card.place).map(async (s) => [s, await loadImage(shotOf(s.photo).src)] as const),
+    ...inOrder(card.place).map(async (s) => Promise.all([s, loadImage(shotOf(s.photo).src), depthFor(s)])),
   ]);
   const seen = got.filter(([, im]) => im);
   if (!seen.length) return null;
   const clouds = await Promise.all([1, 2].map((n) => loadImage(`/textures/cloud${n}.webp`)));
   // one at a time with a breath between, and drawn once now, so nothing stalls mid-flight
   const spaces: Space[] = [];
-  for (const [s, im] of seen) {
-    const sp = buildSpace(s.kind, im!, s.far, max);
+  for (const [s, im, depth] of seen) {
+    const sp = buildSpace(s.kind, im!, s.far, max, depth && nearOf(depth));
     await new Promise((ok) => setTimeout(ok));
     renderSpace(sp, { x: 0, y: 0, z: 0, ox: 0, oy: 0, s: 1 }, 64, 64);
     spaces.push(sp);
@@ -135,7 +141,7 @@ export async function buildFlight(card: Card, max: number): Promise<Flight | nul
     const k = (1 + p * 0.3) / v.s;
     const h = H * k;
     const w = h * sp.ratio;
-    for (const pic of [sp.back, sp.front]) if (pic) ctx.drawImage(pic, clamp(W / 2 - sp.far[0] * w, W - w, 0), clamp(H / 2 - sp.far[1] * h, H - h, 0), w, h);
+    for (const { pic } of sp.sheets) ctx.drawImage(pic, clamp(W / 2 - sp.far[0] * w, W - w, 0), clamp(H / 2 - sp.far[1] * h, H - h, 0), w, h);
   }
   return {
     kinds,

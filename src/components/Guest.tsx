@@ -7,7 +7,7 @@ import { album, isSolemn } from "@/lib/photos";
 import type { Player, PlayerState } from "@/lib/player";
 import Stage from "./Stage";
 import DateReveal from "./DateReveal";
-import Flight from "./Flight";
+import Flight, { MomentScene } from "./Flight";
 import NoteReveal from "./NoteReveal";
 import Shows from "./Shows";
 import { groundOf, LOOKS } from "@/lib/engine/designs";
@@ -108,6 +108,7 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
       {sample && (sample.href ? <Link className="use" href={sample.href}>{sample.label}</Link> : <button className="use" onClick={sample.onClick}>{sample.label}</button>)}
 
       {opened && <div className="story" id="story">
+        <MomentScene card={card} />
         {ORDER[card.journey.first].map((k) => <Fragment key={k}>{parts[k]}</Fragment>)}
         {card.place.length > 0 ? <Flight card={card} intro="Come and see the place">
           <p className="fly-who">{t.title}</p>{t.venue ? where : <h2>We&apos;ll see you here</h2>}{t.date && <p className="fly-when">{[t.date, t.time].filter(Boolean).join(", ")}</p>}

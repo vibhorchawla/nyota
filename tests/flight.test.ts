@@ -62,14 +62,14 @@ describe("the flight", () => {
     }
   });
   it("never backs away, and ends level with the picture", () => {
-    for (const kind of KINDS) for (const wide of [0.46, 1, 1.9]) for (const back of [null, {}]) {
+    for (const kind of KINDS) for (const wide of [0.46, 1, 1.9]) for (const sky of [false, true]) {
       let z = -1;
       for (let p = 0; p <= 1.001; p += 0.05) {
-        const v = viewOf({ kind, far: [0.5, 0.5], ratio: 1.5, back }, Math.min(1, p), wide, 0, true);
+        const v = viewOf({ kind, far: [0.5, 0.5], ratio: 1.5, sky, reach: 5, clear: 2, calm: 1 }, Math.min(1, p), wide, 0, true);
         expect(v.z).toBeGreaterThanOrEqual(z);
         z = v.z;
       }
-      expect(Math.abs(viewOf({ kind, far: [0.5, 0.5], ratio: 1.5, back }, 1, wide, 0, true).oy)).toBeLessThan(0.01);
+      expect(Math.abs(viewOf({ kind, far: [0.5, 0.5], ratio: 1.5, sky, reach: 5, clear: 2, calm: 1 }, 1, wide, 0, true).oy)).toBeLessThan(0.01);
     }
   });
 });

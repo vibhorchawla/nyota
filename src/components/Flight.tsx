@@ -1,14 +1,29 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Card } from "@/lib/card";
-import { buildFlight, inOrder, wordsAt, type Flight as Ready } from "@/lib/engine/flight";
+import { MOMENTS, type Card } from "@/lib/card";
+import { buildFlight, inOrder } from "@/lib/engine/flight";
+import { buildMoment } from "@/lib/engine/moments";
+import type { Ctx } from "@/lib/engine/paint";
+
+type Ready = { draw: (ctx: Ctx, W: number, H: number, k: number, t: number) => void; words?: number };
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Pictures are kept just large enough for this screen. */
 const keepAt = () => Math.min(2048, Math.max(1100, Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 1.6)));
 
+const fly = (card: Card, max: number): Promise<Ready | null> => buildFlight(card, max);
+const moment = (card: Card, max: number): Promise<Ready | null> => buildMoment(card, max);
+
 /** The venue as one long shot, flown by scrolling. `children` arrive once the camera is inside. */
 export default function Flight({ card, intro, children }: { card: Card; intro?: string; children: ReactNode }) {
+  return <Scrub card={card} build={fly} legs={card.place.length} intro={intro} label={`A flight to ${card.text.venue || "the venue"}`}>{children}</Scrub>;
+}
+/** The card's own moment in 3D, turned by scrolling. */
+export function MomentScene({ card }: { card: Card }) {
+  return card.moment === "none" ? null : <Scrub card={card} build={moment} legs={1} className="moment" label={`${card.text.title}. ${MOMENTS[card.moment].line}.`} />;
+}
+
+function Scrub({ card, build, legs, intro, label, className = "", children }: { card: Card; build: (card: Card, max: number) => Promise<Ready | null>; legs: number; intro?: string; label: string; className?: string; children?: ReactNode }) {
   const root = useRef<HTMLElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
@@ -42,7 +57,7 @@ export default function Flight({ card, intro, children }: { card: Card; intro?: 
       const unit = Math.min(w, h) / 1080;
       ctx.setTransform(unit, 0, 0, unit, 0, 0);
       fly.draw(ctx, w / unit, h / unit, k, still ? 0 : now / 1000);
-      const words = wordsAt(fly.kinds);
+      const words = fly.words ?? 2;
       box.style.setProperty("--come", String(Math.min(1, Math.max(0, (k - words) / (0.94 - words)))));
       box.style.setProperty("--sky", String(Math.max(0, 1 - k / 0.13)));
       box.toggleAttribute("data-in", k > words + 0.04);
@@ -52,7 +67,7 @@ export default function Flight({ card, intro, children }: { card: Card; intro?: 
     const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; wake(); });
     io.observe(box);
     addEventListener("resize", wake);
-    void buildFlight(card, keepAt()).then((f) => {
+    void build(card, keepAt()).then((f) => {
       if (!live) return;
       fly = f;
       setReady(true);
@@ -60,14 +75,14 @@ export default function Flight({ card, intro, children }: { card: Card; intro?: 
       wake();
     });
     return () => { live = false; cancelAnimationFrame(id); io.disconnect(); removeEventListener("resize", wake); };
-  }, [card, near]);
+  }, [card, near, build]);
   return (
-    <section ref={root} className="fly" data-ready={ready || undefined} style={{ "--legs": card.place.length } as React.CSSProperties}
+    <section ref={root} className={`fly ${className}`} data-ready={ready || undefined} style={{ "--legs": legs } as React.CSSProperties}
       onFocus={() => { const r = root.current!.getBoundingClientRect(); if (r.bottom > innerHeight + 4) scrollBy({ top: r.bottom - innerHeight, behavior: "instant" }); }}>
       <div className="fly-screen">
-        <canvas ref={screen} role="img" aria-label={`A flight to ${card.text.venue || "the venue"}`} />
+        <canvas ref={screen} role="img" aria-label={label} />
         {intro && <p className="fly-sky" aria-hidden="true">{intro}</p>}
-        <div className="fly-in">{children}</div>
+        {children && <div className="fly-in">{children}</div>}
       </div>
     </section>
   );
@@ -75,15 +90,21 @@ export default function Flight({ card, intro, children }: { card: Card; intro?: 
 
 /** The same flight playing by itself, for the person making the card. */
 export function FlightLoop({ card }: { card: Card }) {
+  return <Loop card={card} build={fly} long={2.2 + card.place.length * 2.8} label={`Preview of the flight through ${inOrder(card.place).length} venue photos`} />;
+}
+/** The card's own 3D moment, playing by itself. */
+export function MomentLoop({ card }: { card: Card }) {
+  return card.moment === "none" ? null : <Loop card={card} build={moment} long={6} label={`Preview of ${MOMENTS[card.moment].name}: ${MOMENTS[card.moment].line}`} />;
+}
+function Loop({ card, build, long, label }: { card: Card; build: (card: Card, max: number) => Promise<Ready | null>; long: number; label: string }) {
   const screen = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let live = true;
     let id = 0;
-    void buildFlight(card, 900).then((fly) => {
+    void build(card, 900).then((fly) => {
       const ctx = screen.current?.getContext("2d", { alpha: false });
       if (!live || !fly || !ctx) return;
       const { width: w, height: h } = ctx.canvas;
-      const long = 2.2 + card.place.length * 2.8;
       const from = performance.now();
       const frame = (now: number) => {
         const t = (now - from) / 1000;
@@ -94,6 +115,6 @@ export function FlightLoop({ card }: { card: Card }) {
       id = requestAnimationFrame(frame);
     });
     return () => { live = false; cancelAnimationFrame(id); };
-  }, [card]);
-  return <canvas ref={screen} width={450} height={800} role="img" aria-label={`Preview of the flight through ${inOrder(card.place).length} venue photos`} />;
+  }, [card, build, long]);
+  return <canvas ref={screen} width={450} height={800} role="img" aria-label={label} />;
 }

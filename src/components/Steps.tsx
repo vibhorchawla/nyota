@@ -18,7 +18,7 @@ export default function Steps() {
   return (
     <ol className="steps">
       <li>
-        <div className="step-words"><h3>You pick a card</h3><p>Put in your names, the date and the place. Add photos of you both, and of the venue.</p></div>
+        <div className="step-words"><h3>You pick a card</h3><p>Fill in one short form. Photos are optional, and photos of the venue turn into a 3D flight.</p></div>
         <figure className="quote">
           <blockquote>{text.title}</blockquote>
           <figcaption><span>{SAMPLE.name}</span><span>{text.date}</span><span>{text.venue}</span></figcaption>

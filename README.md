@@ -1,6 +1,6 @@
 # Nyota
 
-Photographic video invitations and ecards, with a 3D flight to the venue. Nyota (न्योता) is Hindi for an invitation.
+Photographic video invitations and ecards. Every template has its own 3D moment, and venue photos become a 3D flight. Nyota (न्योता) is Hindi for an invitation.
 
 Pick a template, add your details and get a card that opens at a tap onto real photographs, with your names on or in something from the day itself: carved in marble, drawn in wet sand, lit in neon. Edit anything, download it as an MP4, or send a link that opens at a tap and collects RSVPs.
 
@@ -27,7 +27,8 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 - **22 designs** for the names: marble, marigold petals, letterpress, instant photo, wet sand, small flames, playing card, frosted glass, marquee, brass plate, toy blocks, embroidery, magazine, foil balloons, neon, newspaper and more (`src/lib/engine/designs.ts`). Which ones suit which occasion is set in `src/lib/journey.ts`.
 - **24 templates** for weddings, festivals, family events, birthdays and work.
 - **15 openings**: carved doors, wax-sealed envelope, velvet curtain, gilded gift, lotus, oil lamp, scroll, misted window, sparkler, thrown colour, balloons, camera shutter, still water, clouds and spotlights.
-- **The venue in 3D**: one to four of the maker's own photos (far away, entrance, inside, detail) become one drone-style shot. Guests steer it by scrolling, and it plays by itself in the MP4. Depth is worked out on the viewer's device, so nothing is sent to another service. It moves into and through each photo; it cannot fly round to a side nobody photographed.
+- **A 3D moment in every template**: 24 different ones, such as a ring box, temple bells or a marigold tunnel, built from the card's own names, colours and photos. Guests turn it by scrolling and it plays in the MP4.
+- **The venue in 3D (optional)**: one to four of the maker's own photos (far away, entrance, inside, detail) become one drone-style shot. Guests steer it by scrolling, and it plays by itself in the MP4. How far away everything is gets read from each photo on the maker's own device by Depth Anything V2 Small (`public/depth`, 27 MB, loaded only when a venue photo is added), so nothing is sent to another service and guests never download it. If it can't run, a simple room shape is used. It moves into and through each photo; it cannot fly round to a side nobody photographed.
 - **A different path through every card**: 7 ways to reach the note, 9 to find the date, 5 to lay out functions or photos, in 3 orders. Each template has its own combination, and each prompt gets a fresh draw from what suits the occasion (`src/lib/journey.ts`). Memorials only get quiet ones.
 - **173 library photographs in 13 scenes**, drawn afresh for each new card and then fixed by its `seed`, so a sent card always looks the same. A card's own photos come first. Gaps are filled by meaning: the venue's picture from its name, the note's from its words, each function's from what it is, and nothing from another faith (`src/lib/photos.ts`). The library can be searched, and every picture can be swapped.
 - **10 soundtracks**, composed in code, and 7 lettering sets.
@@ -66,6 +67,8 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 | `src/lib/composer.ts` | Built-in designer |
 | `src/lib/directions.ts` | What each design is called |
 | `src/lib/engine/space.ts` | Gives a flat photo depth (sky, ground, building, hall) and draws it in WebGL |
+| `src/lib/engine/moments.ts`, `solid.ts` | The 24 3D moments, and the small stage that lights and draws them |
+| `src/lib/engine/depth.ts`, `space.ts` | Reading depth from a venue photo, and drawing that photo in 3D |
 | `src/lib/engine/flight.ts` | The flight to the venue: camera moves, clouds and timing |
 | `src/lib/server/` | AI providers, storage, rate limits |
 | `src/app/api/` | HTTP routes |

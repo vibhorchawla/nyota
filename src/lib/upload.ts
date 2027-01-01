@@ -12,7 +12,7 @@ export async function swapMedia(card: Card, swap: (ref: string) => Promise<strin
   const one = (v: string) => (v.startsWith("data:") || mediaRef(v) ? swap(v) : v);
   const [photos, place, events, backdrop, voice, song] = await Promise.all([
     Promise.all(card.photos.map(one)),
-    Promise.all(card.place.map(async (s) => ({ ...s, photo: await one(s.photo) }))),
+    Promise.all(card.place.map(async (s) => ({ ...s, photo: await one(s.photo), ...(s.depth && { depth: await one(s.depth) }) }))),
     Promise.all(card.events.map(async (e) => (e.photo ? { ...e, photo: await one(e.photo) } : e))),
     card.backdrop && one(card.backdrop), card.voice && one(card.voice), card.song && one(card.song),
   ]);

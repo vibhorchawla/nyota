@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { PLACE_KINDS, type Card, type PlaceKind, type PlaceShot } from "@/lib/card";
 import { PLACE_ORDER } from "@/lib/engine/flight";
 import { loadImage } from "@/lib/engine/photo";
-import { farOf } from "@/lib/engine/space";
+import { readDepth } from "@/lib/engine/depth";
+import { farOf, nearOf } from "@/lib/engine/space";
 import { shrinkImage } from "@/lib/media";
 import { shotOf } from "@/lib/photos";
 import { FlightLoop } from "./Flight";
@@ -24,7 +25,9 @@ export default function VenuePhotos({ card, place, onChange }: { card: Card; pla
     try {
       const photo = await shrinkImage(file);
       const im = await loadImage(photo);
-      put({ kind, photo, ...(im && { far: farOf(kind, im) }) });
+      const depth = im && (await readDepth(im));
+      const map = depth && (await loadImage(depth));
+      put({ kind, photo, ...(im && { far: farOf(kind, im, map ? nearOf(map) : null) }), ...(depth && { depth }) });
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "That picture couldn't be opened. Please try another.");
     }
@@ -54,7 +57,7 @@ export default function VenuePhotos({ card, place, onChange }: { card: Card; pla
               ) : (
                 <label className="drop">
                   <input type="file" accept="image/*" disabled={!!busy} aria-label={`Add a photo: ${name}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void add(kind, f); }} />
-                  <span>{busy === kind ? "Adding…" : "Add photo"}</span>
+                  <span>{busy === kind ? "Reading depth…" : "Add photo"}</span>
                 </label>
               )}
               <div><b>{name}</b><span>{s ? "The dot is where the camera heads. Tap the furthest point to move it." : hint}</span>

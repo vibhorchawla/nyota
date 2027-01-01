@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { lightCard, MAX_PHOTOS, TEXT_LIMITS, type Card, type PlaceShot } from "@/lib/card";
+import { lightCard, MOMENTS, MAX_PHOTOS, TEXT_LIMITS, type Card, type PlaceShot } from "@/lib/card";
 import { revise } from "@/lib/composer";
 import { fill, nameFor, type Facts } from "@/lib/fill";
 import { shrinkImage } from "@/lib/media";
@@ -11,6 +11,7 @@ import Logo from "./Logo";
 import Storyboard from "./Storyboard";
 import Studio from "./Studio";
 import Thumb from "./Thumb";
+import { MomentLoop } from "./Flight";
 import VenuePhotos from "./VenuePhotos";
 
 type Step = "template" | "details" | "plan" | "studio";
@@ -114,11 +115,6 @@ export default function Start() {
   const at = STEPS.findIndex(([s]) => s === step);
   const form = (
     <form className="brief" onSubmit={submit}>
-      <label className="tell">
-        <span>Your message (optional)</span>
-        <textarea className="box" rows={3} maxLength={TEXT_LIMITS.message} value={facts.about} onChange={(e) => put("about", e.target.value)}
-          placeholder={template ? fill(template, facts, []).text.message : ""} />
-      </label>
       <div className="boxes">
         {BOXES.map(([k, label, hint]) => (
           <label key={k}>
@@ -127,12 +123,11 @@ export default function Start() {
           </label>
         ))}
       </div>
-      {template?.card.rsvp && (
-        <fieldset>
-          <legend>Your venue, in 3D</legend>
-          <VenuePhotos card={{ ...template.card, text: fill(template, facts, []).text }} place={place} onChange={setPlace} />
-        </fieldset>
-      )}
+      <label className="tell">
+        <span>Your message (optional)</span>
+        <textarea className="box" rows={3} maxLength={TEXT_LIMITS.message} value={facts.about} onChange={(e) => put("about", e.target.value)}
+          placeholder={template ? fill(template, facts, []).text.message : ""} />
+      </label>
       <fieldset>
       <legend>Photos of you</legend>
       <div className="add">
@@ -156,6 +151,12 @@ export default function Start() {
         <p className="note">Optional, up to {MAX_PHOTOS}. Leave it empty and we&apos;ll pick real photographs that suit your day.</p>
       </div>
       </fieldset>
+      {template?.card.rsvp && (
+        <details className="extra" open={place.length > 0 || undefined}>
+          <summary><b>Want your venue in 3D too?</b><span>Add photos of the place and guests fly through it. Skip this for a simple card.</span></summary>
+          <VenuePhotos card={{ ...template.card, text: fill(template, facts, []).text }} place={place} onChange={setPlace} />
+        </details>
+      )}
       {problem && <p className="problem" role="alert">{problem}</p>}
       <button className="btn rani big" disabled={!!busy}>{busy ? `${busy}…` : "Make the plan"}</button>
     </form>
@@ -178,7 +179,7 @@ export default function Start() {
         {step === "template" && (
           <>
             <h1 ref={top} tabIndex={-1}>Pick <em>a card</em></h1>
-            <p className="lead">Each one is a finished design. Next, you put your names, your photos and your venue in it.</p>
+            <p className="lead">Each one is a finished design. Every card has its own 3D moment. Next, you put your details in it.</p>
             <ul className="pick">
               {TEMPLATES.map((t) => <li key={t.id}><button onClick={() => use(t)}><Thumb id={t.id} card={t.card} width={360} /><b>{t.name}</b><span>{t.card.occasion}</span></button></li>)}
             </ul>
@@ -187,10 +188,12 @@ export default function Start() {
         {step === "details" && template && (
           <>
             <h1 ref={top} tabIndex={-1}>Make it <em>yours</em></h1>
+            <p className="lead">Fill in what you know now. You can change all of it later.</p>
             <div className="with">
               <div className="chosen">
                 <Thumb key={template.id} id={template.id} card={template.card} width={360} />
                 <p><b>{template.name}</b>{template.card.occasion}</p>
+                {template.card.moment !== "none" && <figure className="comes"><MomentLoop card={template.card} /><figcaption><b>{MOMENTS[template.card.moment].name}, in 3D</b>{MOMENTS[template.card.moment].line}. Only in this card.</figcaption></figure>}
                 <button className="btn line small" onClick={() => go("template")}>Choose another</button>
               </div>
               {form}

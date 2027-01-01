@@ -26,7 +26,7 @@ export default function Hero() {
             For the <span className="turn" key={word}><img src={`/photos/s/${photo}.webp`} alt="" />{word}</span> <em>you&apos;ll talk about for years</em>
           </span>
         </h1>
-        <p className="lead">Pick a card, add your names and a few photos of the venue. Guests open it with a tap, fly through the place in 3D and send their reply.</p>
+        <p className="lead">Pick a card and add your details. Each one has its own moment in 3D. Add photos of your venue, and guests can fly through that too.</p>
         <div className="begin"><Link className="btn rani big" href="/create">Pick a card</Link><a className="more" href="#flight">See a venue in 3D</a></div>
       </div>
       <ul className="taped">

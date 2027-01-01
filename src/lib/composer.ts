@@ -628,6 +628,11 @@ export function revise(card: Card, instruction: string, seed = newSeed()): { car
     changed.push("photos");
     return " ";
   });
+  s = s.replace(/\b(?:no|remove|without|drop|delete|hide)\s+(?:the\s+|any\s+)?3d(?:\s+(?:moment|scene|animation|part))?\b/gi, () => {
+    next.moment = "none";
+    changed.push("no 3D moment");
+    return " ";
+  });
   s = s.replace(/\b(?:surprise me|(?:something|do it|make it) (?:new|different|differently|else|unexpected)|(?:new|different|another) (?:opening|reveals?|way (?:in|to open)|journey|animations?))\b/gi, () => {
     Object.assign(next, newJourney(next, seed, {}, card.opener), { design: newDesign(next, seed, card.design) });
     changed.push("a new design, opening and reveals");

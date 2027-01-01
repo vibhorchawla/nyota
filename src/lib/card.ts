@@ -192,7 +192,37 @@ export const PLACE_KINDS = {
 } as const;
 export type PlaceKind = keyof typeof PLACE_KINDS;
 /** `far` is the furthest point in the picture, which the camera heads for (0..1 from the top left). */
-export type PlaceShot = { kind: PlaceKind; photo: string; far?: [number, number] };
+export type PlaceShot = { kind: PlaceKind; photo: string; far?: [number, number]; /** how near everything in it is: a small grey picture, near is light */ depth?: string };
+
+/** A moment in 3D after the names. Guests turn it by scrolling. */
+export const MOMENTS = {
+  arches: { name: "Palace arches", line: "Walk through carved marble arches" },
+  jaali: { name: "Lantern screens", line: "Stone screens part around hanging lanterns" },
+  garlands: { name: "Marigold tunnel", line: "Fly through rings of turning marigolds" },
+  popup: { name: "Pop-up chapel", line: "A paper chapel stands up out of the card" },
+  ring: { name: "Ring box", line: "A velvet box opens and the ring rises" },
+  silk: { name: "Silk flags", line: "Their pictures blow on silk by the sea" },
+  crystals: { name: "Chandelier", line: "Rise past a turning crystal chandelier" },
+  skylamps: { name: "Sky lanterns", line: "Glowing paper lanterns lift into the night" },
+  deck: { name: "Flying cards", line: "A deck flies round and lands in a fan" },
+  burst: { name: "Colour burst", line: "Powder and photographs burst towards them" },
+  moon: { name: "The moon", line: "Circle a full moon until it is a crescent" },
+  baubles: { name: "Glass baubles", line: "Pull back from baubles that mirror the room" },
+  city: { name: "City flight", line: "Fly down a lit avenue to the fireworks" },
+  bells: { name: "Temple bells", line: "Brass bells swing under a garland" },
+  key: { name: "House key", line: "A brass key turns and the doors open" },
+  mobile: { name: "Cot mobile", line: "Stars and hearts turn overhead" },
+  cubes: { name: "Name cubes", line: "Wooden cubes tumble in to spell the name" },
+  book: { name: "Photo album", line: "The pages of an album turn" },
+  water: { name: "Floating candles", line: "Candles drift around a framed picture" },
+  balloons: { name: "Balloons", line: "Shiny balloons float up past them" },
+  vinyl: { name: "Record", line: "A record slides from its sleeve and spins" },
+  heart: { name: "Petal heart", line: "Loose petals gather into a heart" },
+  frames: { name: "Light tunnel", line: "Race through a tunnel of light" },
+  caps: { name: "Caps in the air", line: "Graduation caps are thrown up" },
+  none: { name: "No 3D moment", line: "Leave it out" },
+} as const;
+export type Moment = keyof typeof MOMENTS;
 
 export type Card = {
   v: 1;
@@ -207,6 +237,7 @@ export type Card = {
   font: FontSet;
   music: Music;
   journey: Journey;
+  moment: Moment;
   /** Which of the suitable library pictures this card draws. Unset, the first of each. */
   seed?: number;
   palette: Palette;
@@ -366,7 +397,8 @@ function places(list: unknown[]): PlaceShot[] {
     const photo = picture(x.photo);
     if (!photo || typeof x.kind !== "string" || !Object.hasOwn(PLACE_KINDS, x.kind) || out.has(x.kind as PlaceKind)) continue;
     const far = Array.isArray(x.far) && x.far.length === 2 && x.far.every((n) => typeof n === "number" && n >= 0 && n <= 1) ? (x.far as [number, number]) : undefined;
-    out.set(x.kind as PlaceKind, { kind: x.kind as PlaceKind, photo, ...(far && { far }) });
+    const depth = media(x.depth, "image");
+    out.set(x.kind as PlaceKind, { kind: x.kind as PlaceKind, photo, ...(far && { far }), ...(depth && { depth }) });
   }
   return [...out.values()];
 }
@@ -409,6 +441,7 @@ export function sanitizeCard(input: unknown, base: Card): Card {
       note: pick(j.note, NOTES, base.journey.note), date: pick(j.date, DATES, base.journey.date),
       shows: pick(j.shows, SHOWS, base.journey.shows), first: pick(j.first, FIRSTS, base.journey.first),
     },
+    moment: pick(c.moment, MOMENTS, base.moment),
     seed: typeof c.seed === "number" && Number.isFinite(c.seed) ? Math.abs(Math.trunc(c.seed)) % 2 ** 31 || undefined : base.seed,
     palette: sanitizePalette(c.palette, base.palette),
     text,
@@ -459,4 +492,4 @@ export function monogramOf(title: string): string {
  * missing, so a card never picks up the base card's picture, voice or song. Cards saved
  * before there were designs all had gold lettering.
  */
-export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", place: [], backdrop: undefined, voice: undefined, song: undefined, ...obj(input) }, base);
+export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", place: [], moment: "none", backdrop: undefined, voice: undefined, song: undefined, ...obj(input) }, base);

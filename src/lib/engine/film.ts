@@ -9,12 +9,13 @@ import { album, type Shot } from "../photos";
 import { buildAir } from "./air";
 import { buildGround, buildTitle, cover, facesFor, loadDesign, LOOKS, wantsPortrait } from "./designs";
 import { buildFlight } from "./flight";
+import { buildMoment } from "./moments";
 import { buildOpener, loadKit, waxSeal } from "./openers";
 import { archPath, canvas, clamp, dot, ease, easeOut, foil, glow, grain, light, span, TAU, vgrad, type Ctx } from "./paint";
 import { buildPlate, loadImage, soften, type Plate, type Stage } from "./photo";
 import { cssFont, drawStack, FACES, layout, loadFaces, stack, type DrawItem, type Fill, type Item, type Stack } from "./type";
 
-export type SceneKind = "open" | "title" | "photo" | "message" | "event" | "place" | "date" | "close";
+export type SceneKind = "open" | "title" | "photo" | "message" | "event" | "moment" | "place" | "date" | "close";
 /** `n` counts photos and functions. */
 export type Scene = { kind: SceneKind; start: number; dur: number; n?: number };
 export type Timeline = { scenes: Scene[]; duration: number; opensAt: number; hold: number; rest: number; poster: number };
@@ -25,7 +26,9 @@ export function timelineOf(card: Card): Timeline {
   const { text } = card;
   const moments = album(card).moments.length;
   const plan: [SceneKind, number, number?][] = [["open", snap(4.2)], ["title", snap(5)]];
-  for (let i = 0; i < moments; i++) plan.push(["photo", snap(moments > 3 ? 2.5 : 3.2), i]);
+  if (card.moment !== "none") plan.push(["moment", snap(6.4)]);
+  // the 3D moment already shows library pictures; the maker's own still get a scene each
+  for (let i = 0; i < (card.moment === "none" || card.photos.length ? moments : 0); i++) plan.push(["photo", snap(moments > 3 ? 2.5 : 3.2), i]);
   if (text.message) plan.push(["message", snap(3 + text.message.length * 0.024)]);
   card.events.forEach((_, i) => plan.push(["event", snap(2.8), i]));
   if (card.place.length) plan.push(["place", snap(2.4 + card.place.length * 2.5)]);
@@ -168,14 +171,15 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   /** Which photograph each scene is filmed on. */
   const shotFor = (s: Scene): Shot =>
     s.kind === "photo" ? pics.moments[s.n!] : s.kind === "event" ? pics.events[s.n!] : s.kind === "message" ? pics.message : s.kind === "date" ? pics.date : s.kind === "close" ? pics.close : pics.hero;
-  const wanted = opts.front ? [pics.hero, ...(wantsPortrait(card) && pics.moments[0] ? [pics.moments[0]] : [])] : timeline.scenes.filter((s) => s.kind !== "place").map(shotFor);
+  const wanted = opts.front ? [pics.hero, ...(wantsPortrait(card) && pics.moments[0] ? [pics.moments[0]] : [])] : timeline.scenes.filter((s) => s.kind !== "place" && s.kind !== "moment").map(shotFor);
   const allText = Object.values(text).join(" ") + card.events.map((e) => `${e.name} ${e.when} ${e.where}`).join(" ");
-  const [images, kit, tex, , flight] = await Promise.all([
+  const [images, kit, tex, , flight, moment] = await Promise.all([
     Promise.all([...new Map(wanted.map((s) => [s.key, s])).values()].map(async (s) => [s, await loadImage(small ? s.small : s.src)] as const)),
     loadKit(card, small),
     loadDesign(card),
     loadFaces(set, allText + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", facesFor(card)),
     opts.front || !card.place.length ? null : buildFlight(card, small ? 760 : 1920),
+    opts.front ? null : buildMoment(card, small ? 760 : 1920),
   ]);
   const grade = { sky: p.sky, strength: luminance(mix(p.sky[0], p.sky[1], 0.5)) < 0.08 ? 0.26 : 0.36 };
   const plates = new Map<string, Plate>();
@@ -455,6 +459,12 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   const n = timeline.scenes.length;
   /** The photograph under a scene, moving slowly the whole time it is on screen. */
   function picture(ctx: Ctx, s: Scene, t: number, idle: number) {
+    if (s.kind === "moment") {
+      const k = span(t, s.start, s.start + s.dur - 0.9);
+      if (moment) moment.draw(ctx, W, H, k, idle);
+      else hero.draw(ctx, k, idle);
+      return;
+    }
     if (s.kind === "place") {
       const k = span(t, s.start, s.start + s.dur);
       if (flight) flight.draw(ctx, W, H, k, idle);
@@ -491,7 +501,7 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   }
 
   function lettering(ctx: Ctx, s: Scene, t: number) {
-    if (s.kind === "title" && titled) return;
+    if (s.kind === "moment" || (s.kind === "title" && titled)) return;
     const age = t - s.start;
     const last = s === timeline.scenes[n - 1];
     const out = last ? 0 : ease(span(t, s.start + s.dur - 0.45, s.start + s.dur));
