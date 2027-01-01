@@ -441,7 +441,8 @@ export default function Studio({ first }: { first?: Card }) {
 
   const media = (
     <div className="look">
-      <Chips label="Music" set={MUSIC} value={card.music} onPick={(music) => { set({ music, song: undefined }); setSound(true); if (!st?.playing) player.current?.play(); }} />
+      <Chips label="Music" set={MUSIC} value={card.music} onPick={(music) => { set({ music, song: undefined }); if (!st?.playing) player.current?.play(); }} />
+      {!sound && <p className="note">The preview plays silently. Use the sound button under it to hear the music.</p>}
       <fieldset>
         <legend>Your own song</legend>
         <div className="row">

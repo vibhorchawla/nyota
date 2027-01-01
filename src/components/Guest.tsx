@@ -25,7 +25,8 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
   const player = useRef<Player | null>(null);
   const front = useRef<HTMLElement>(null);
   const [st, setSt] = useState<PlayerState | null>(null);
-  const [sound, setSound] = useState(true);
+  // cards open silently; the speaker button is the only thing that starts sound
+  const [sound, setSound] = useState(false);
   const [dated, setDated] = useState(false);
   const [name, setName] = useState(to);
   const [coming, setComing] = useState<"yes" | "no" | "maybe" | "">("");

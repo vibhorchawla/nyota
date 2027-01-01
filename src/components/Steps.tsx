@@ -13,7 +13,6 @@ const SAMPLE = templateById("salt-air")!;
 export default function Steps() {
   const player = useRef<Player | null>(null);
   const [st, setSt] = useState<PlayerState | null>(null);
-  const [sound, setSound] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const near = useNear(box, "25% 0px");
   const playing = !!st?.playing && !st.waiting;
@@ -37,9 +36,9 @@ export default function Steps() {
           <Link className="btn line" href={`/demo/${SAMPLE.id}`}>Open it as a guest</Link>
         </div>
         <div className="film-box tilts" ref={box}>
-          {near && <Stage ref={player} card={SAMPLE.card} width={540} autoplay={false} sound={sound} onState={setSt} label={`${text.title}: a sample card`} />}
-          <button aria-label={playing ? "Pause the film" : "Play the film with music"} data-on={playing || undefined}
-            onClick={() => { if (playing) return player.current?.pause(); setSound(true); if (!st?.t || st.ended || st.t < 9) player.current?.seek(0); player.current?.play(); }}>
+          {near && <Stage ref={player} card={SAMPLE.card} width={540} autoplay={false} onState={setSt} label={`${text.title}: a sample card`} />}
+          <button aria-label={playing ? "Pause the film" : "Play the film"} data-on={playing || undefined}
+            onClick={() => { if (playing) return player.current?.pause(); if (!st?.t || st.ended || st.t < 9) player.current?.seek(0); player.current?.play(); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={playing ? "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" : "M8 5v14l11-7z"} /></svg>
           </button>
         </div>
