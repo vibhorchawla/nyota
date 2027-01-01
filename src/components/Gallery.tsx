@@ -20,7 +20,7 @@ export default function Gallery({ limit }: { limit?: number }) {
       <ul className="grid">
         {list.slice(0, limit).map((t) => (
           <li key={t.id}>
-            <Link href={`/demo/${t.id}`} aria-label={`Open ${t.name}`}><Thumb id={t.id} card={t.card} width={360} /></Link>
+            <Link className="stand" href={`/demo/${t.id}`} aria-label={`Open ${t.name}`}><Thumb id={t.id} card={t.card} width={360} /><i /></Link>
             <div><p><b>{t.name}</b><span>{t.card.occasion}</span></p><Link href={`/create?template=${t.id}`} aria-label={`Use ${t.name}`}>Use it</Link></div>
           </li>
         ))}
