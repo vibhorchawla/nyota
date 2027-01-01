@@ -3,6 +3,7 @@ import Foil from "@/components/Foil";
 import Gallery from "@/components/Gallery";
 import Hero from "@/components/Hero";
 import Openings from "@/components/Openings";
+import SampleFlight from "@/components/SampleFlight";
 import Steps from "@/components/Steps";
 
 const FUNCTIONS = [["mehndi", "Mehendi", "10 Feb, 4 pm"], ["canopy", "Sangeet", "11 Feb, 7 pm"], ["couplehands", "Pheras", "12 Feb, 8 pm"]];
@@ -17,9 +18,10 @@ export default function Home() {
           <Gallery limit={5} />
         </div>
       </section>
+      <SampleFlight />
       <section className="band" id="how">
         <div className="wrap">
-          <h2>From idea <em>to invitation</em></h2>
+          <h2>From template <em>to invitation</em></h2>
           <Steps />
         </div>
       </section>

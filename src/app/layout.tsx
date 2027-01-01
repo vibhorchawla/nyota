@@ -5,7 +5,7 @@ import "./journey.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`) || "http://localhost:3000"),
   title: { default: "Nyota: invitations and ecards you open", template: "%s | Nyota" },
-  description: "Describe your occasion and get a film of real photographs that opens at a tap, with your names, photos and music. Send it as a link with RSVP or as a video.",
+  description: "Pick a card, add your names, photos and venue, and get a film that opens at a tap and flies guests through the place in 3D. Send it as a link with RSVP or as a video.",
 };
 export const viewport: Viewport = { themeColor: "#8f0a4a", width: "device-width", initialScale: 1, viewportFit: "cover" };
 

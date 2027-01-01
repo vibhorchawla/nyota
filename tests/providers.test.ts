@@ -53,7 +53,7 @@ it.each([
   ["groq", "GROQ_API_KEY", "authorization"], ["openrouter", "OPENROUTER_API_KEY", "authorization"], ["ollama", "OLLAMA_MODEL", ""],
 ])("designs with %s", async (id, env, header) => {
   vi.stubEnv(env, "test-value");
-  const r = await design("wedding of Priya and Rohan", null, id);
+  const r = await design("make it a beach wedding", compose("wedding of Priya and Rohan").card, id);
   expect(r).toMatchObject({ note: "Done.", card: { world: "coast", photos: [], text: { title: "Priya & Rohan" } } });
   expect(r.by).not.toBe("Built-in designer");
   if (header) expect(String(hits[0].headers[header])).toContain("test-value");
@@ -67,9 +67,9 @@ it("moves to the next provider, then to the built-in designer", async () => {
   vi.stubEnv("OPENAI_API_KEY", "a");
   vi.stubEnv("MISTRAL_API_KEY", "b");
   broken = new Set(["/openai"]);
-  expect(await design("eid card", null, "openai")).toMatchObject({ by: "Mistral", failed: "OpenAI could not answer." });
+  expect(await design("make it navy and gold", compose("eid card").card, "openai")).toMatchObject({ by: "Mistral", failed: "OpenAI could not answer." });
   broken.add("/mistral");
-  expect(await design("eid card", null, "openai")).toMatchObject({ by: "Built-in designer", card: { occasion: "Eid" } });
+  expect(await design("make it navy and gold", compose("eid card").card, "openai")).toMatchObject({ by: "Built-in designer", card: { occasion: "Eid" } });
 });
 it("keeps uploads when a model edits a card, and never sends them out", async () => {
   vi.stubEnv("OPENAI_API_KEY", "a");

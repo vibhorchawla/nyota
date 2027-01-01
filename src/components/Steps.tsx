@@ -8,7 +8,7 @@ import Storyboard from "./Storyboard";
 
 const SAMPLE = templateById("salt-air")!;
 
-/** Brief, plan, film: each shown with the real thing, for one sample card. */
+/** Template, plan, film: each shown with the real thing, for one sample card. */
 export default function Steps() {
   const player = useRef<Player | null>(null);
   const [st, setSt] = useState<PlayerState | null>(null);
@@ -18,14 +18,14 @@ export default function Steps() {
   return (
     <ol className="steps">
       <li>
-        <div className="step-words"><h3>You tell us the idea</h3><p>A sentence is enough, in any language. Add your photos if you have them.</p></div>
+        <div className="step-words"><h3>You pick a card</h3><p>Put in your names, the date and the place. Add photos of you both, and of the venue.</p></div>
         <figure className="quote">
-          <blockquote>A beach wedding for {text.title.replace("&", "and")}, {text.date}. Barefoot, sunset colours, nothing too formal.</blockquote>
-          <figcaption><span>Wedding</span><span>{text.date}</span><span>{text.venue}</span></figcaption>
+          <blockquote>{text.title}</blockquote>
+          <figcaption><span>{SAMPLE.name}</span><span>{text.date}</span><span>{text.venue}</span></figcaption>
         </figure>
       </li>
       <li>
-        <div className="step-words"><h3>You approve the plan</h3><p>First four different designs to choose from. Then every scene as a still, so you can change it before it&apos;s made.</p></div>
+        <div className="step-words"><h3>You approve the plan</h3><p>Every scene as a still, in order, so you can change it before it&apos;s made.</p></div>
         <Storyboard card={SAMPLE.card} only={4} />
       </li>
       <li>

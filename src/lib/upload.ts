@@ -10,12 +10,13 @@ type Keys = { id: string; key: string };
 /** Replace every embedded or borrowed file in a card with whatever `swap` returns for it. */
 export async function swapMedia(card: Card, swap: (ref: string) => Promise<string>): Promise<Card> {
   const one = (v: string) => (v.startsWith("data:") || mediaRef(v) ? swap(v) : v);
-  const [photos, events, backdrop, voice, song] = await Promise.all([
+  const [photos, place, events, backdrop, voice, song] = await Promise.all([
     Promise.all(card.photos.map(one)),
+    Promise.all(card.place.map(async (s) => ({ ...s, photo: await one(s.photo) }))),
     Promise.all(card.events.map(async (e) => (e.photo ? { ...e, photo: await one(e.photo) } : e))),
     card.backdrop && one(card.backdrop), card.voice && one(card.voice), card.song && one(card.song),
   ]);
-  return { ...card, photos, events, backdrop: backdrop || undefined, voice: voice || undefined, song: song || undefined };
+  return { ...card, photos, place, events, backdrop: backdrop || undefined, voice: voice || undefined, song: song || undefined };
 }
 
 async function call(url: string, method: string, key: string, body?: object) {

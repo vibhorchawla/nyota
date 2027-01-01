@@ -106,10 +106,10 @@ export function owns(p: Published, key: string | null): boolean {
 }
 /** The files a card uses. Only its own: a card can't point at, or later delete, someone else's. */
 const filesOf = (id: string, card: Card) =>
-  [...card.photos, card.backdrop, card.voice, card.song, ...card.events.map((e) => e.photo)].map(mediaRef).flatMap((m) => (m?.card === id ? [m.file] : []));
+  [...card.photos, card.backdrop, card.voice, card.song, ...card.events.map((e) => e.photo), ...card.place.map((s) => s.photo)].map(mediaRef).flatMap((m) => (m?.card === id ? [m.file] : []));
 function ownFiles(id: string, card: Card): Card {
   const mine = (v?: string) => (!mediaRef(v) || mediaRef(v)!.card === id ? v : undefined);
-  return { ...card, photos: card.photos.filter(mine), backdrop: mine(card.backdrop), voice: mine(card.voice), song: mine(card.song), events: card.events.map((e) => ({ ...e, photo: mine(e.photo) })) };
+  return { ...card, photos: card.photos.filter(mine), place: card.place.filter((s) => mine(s.photo)), backdrop: mine(card.backdrop), voice: mine(card.voice), song: mine(card.song), events: card.events.map((e) => ({ ...e, photo: mine(e.photo) })) };
 }
 export async function updateCard(p: Published, given: Card) {
   const card = ownFiles(p.id, given);

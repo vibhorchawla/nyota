@@ -38,12 +38,11 @@ or in a real thing from that day, and every later scene stays in that thing's wo
   words, each function's from its name. Scenery is the last resort, not the first.
 - Add pictures for ideas the library cannot show yet.
 
-## Making a card (the lesson from talth.si: brief, plan, approve, film)
-1. **Start:** from scratch, or from a template.
-2. **Brief:** the occasion, a few facts, optional photos.
-3. **Directions:** four different designs with the person's own names on them. Ask for four more.
-4. **Plan:** a storyboard of every scene. Approve it or ask for changes.
-5. **Studio:** change anything, then send the link or the MP4.
+## Making a card (pick, fill in, approve, film)
+1. **Card:** every card starts as a template.
+2. **Details:** names, date and place, one to four photos of the venue for the 3D flight, and photos of the hosts.
+3. **Plan:** a storyboard of every scene. Approve it or ask for changes.
+4. **Studio:** change anything, then send the link or the MP4.
 
 ## Site
 Bold two-weight headings, a dark capsule menu, taped prints around the first headline, numbered steps

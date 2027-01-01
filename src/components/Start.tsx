@@ -1,26 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { lightCard, MAX_PHOTOS, TEXT_LIMITS, type Card, type Design } from "@/lib/card";
+import { lightCard, MAX_PHOTOS, TEXT_LIMITS, type Card, type PlaceShot } from "@/lib/card";
 import { revise } from "@/lib/composer";
-import { briefOf, DESIGN_NAMES, directions, draftFor, withFacts, type Facts } from "@/lib/directions";
-import { fill, nameFor } from "@/lib/fill";
+import { fill, nameFor, type Facts } from "@/lib/fill";
 import { shrinkImage } from "@/lib/media";
 import { loadDraft } from "@/lib/mine";
-import { newSeed } from "@/lib/rng";
 import { templateById, TEMPLATES, type Template } from "@/lib/templates";
 import Logo from "./Logo";
 import Storyboard from "./Storyboard";
 import Studio from "./Studio";
 import Thumb from "./Thumb";
+import VenuePhotos from "./VenuePhotos";
 
-type Step = "brief" | "designs" | "plan" | "studio";
-const STEPS: [Step, string][] = [["brief", "Brief"], ["designs", "Design"], ["plan", "Plan"], ["studio", "Studio"]];
-const OCCASIONS = [
-  "Wedding", "Nikah", "Engagement", "Reception", "Birthday", "Anniversary", "Baby shower", "Naming ceremony", "Housewarming", "Puja", "Diwali", "Eid", "Holi", "Christmas", "New Year",
-  "Graduation", "Farewell", "Party", "Launch event", "Music night", "Match day", "Thank you", "Memorial",
-];
-const BLANK: Facts = { occasion: "", about: "", names: "", date: "", time: "", venue: "", address: "" };
+type Step = "template" | "details" | "plan" | "studio";
+const STEPS: [Step, string][] = [["template", "Card"], ["details", "Details"], ["plan", "Plan"], ["studio", "Studio"]];
+const BLANK: Facts = { about: "", names: "", date: "", time: "", venue: "", address: "" };
 const BOXES: [keyof Facts, string, string][] = [
   ["names", "Names", "Priya and Rohan"], ["date", "Date", "14 February 2027"], ["time", "Time", "7 pm onwards"], ["venue", "Venue", "Taj Lawns"], ["address", "Area or city", "Banjara Hills, Hyderabad"],
 ];
@@ -31,16 +26,13 @@ const post = async (body: object) => {
   return res.json() as Promise<{ card: Card; note: string; by: string }>;
 };
 
-/** From an idea to an approved plan: brief, four designs, storyboard, then the studio. */
+/** From a template to an approved plan: pick a card, add the details, see every scene, then the studio. */
 export default function Start() {
-  const [step, setStep] = useState<Step>("brief");
+  const [step, setStep] = useState<Step>("template");
   const [facts, setFacts] = useState<Facts>(BLANK);
   const [photos, setPhotos] = useState<string[]>([]);
   const [template, setTemplate] = useState<Template | null>(null);
-  const [from, setFrom] = useState<"scratch" | "template">("scratch");
-  const [base, setBase] = useState<{ card: Card; brief: string; by: string } | null>(null);
-  const [sets, setSets] = useState<Card[]>([]);
-  const [seen, setSeen] = useState<Design[]>([]);
+  const [place, setPlace] = useState<PlaceShot[]>([]);
   const [card, setCard] = useState<Card | null>(null);
   const [past, setPast] = useState<Card[]>([]);
   const [ask, setAsk] = useState("");
@@ -49,15 +41,6 @@ export default function Start() {
   const [problem, setProblem] = useState("");
   const [draft, setDraft] = useState(false);
   const top = useRef<HTMLHeadingElement>(null);
-  const [live, setLive] = useState<Card | null>(null);
-  const { occasion, names, about } = facts;
-  // a first sketch follows the brief as it is typed
-  useEffect(() => {
-    if (from !== "scratch" || step !== "brief") return;
-    const text = briefOf({ ...BLANK, occasion, names, about });
-    const id = setTimeout(() => setLive(text.length > 3 ? draftFor(text) : TEMPLATES[0].card), 500);
-    return () => clearTimeout(id);
-  }, [from, step, occasion, names, about]);
 
   const go = (s: Step) => {
     setStep(s);
@@ -65,65 +48,31 @@ export default function Start() {
     scrollTo({ top: 0, behavior: "instant" });
     setTimeout(() => top.current?.focus({ preventScroll: true }));
   };
-  const design = async (f: Facts, pics: string[]) => {
-    const brief = briefOf(f);
-    if (brief.length < 3) return setProblem("Choose an occasion or tell us a little about it first.");
-    setBusy("Working on four designs");
-    setProblem("");
-    const seed = newSeed();
-    let made: Card;
-    let by = "";
-    try {
-      const data = await post({ prompt: brief.slice(0, 2000) });
-      made = data.card;
-      if (data.by !== "Built-in designer") by = data.by;
-    } catch {
-      // the built-in designer also runs here, so a lost connection doesn't stop anyone
-      made = draftFor(brief, seed);
-    }
-    made = { ...withFacts(made, f), photos: pics };
-    const four = directions(made, brief, seed);
-    setBase({ card: made, brief, by });
-    setSets(four);
-    setSeen(four.map((c) => c.design));
-    setBusy("");
-    go("designs");
-  };
   useEffect(() => {
     const id = setTimeout(() => {
       const q = new URLSearchParams(location.search);
       const t = templateById(q.get("template"));
-      const text = q.get("prompt")?.slice(0, 1500);
       setDraft(!!loadDraft());
       if (t) {
         setTemplate(t);
-        setFrom("template");
-      } else if (text) {
-        const f = { ...BLANK, about: text };
-        setFacts(f);
-        history.replaceState(null, "", "/create");
-        void design(f, []);
-      } else if (q.has("templates")) setFrom("template");
+        setStep("details");
+      }
     });
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the address once
   }, []);
 
   if (step === "studio" && card) return <Studio first={card} />;
 
   const put = (k: keyof Facts, v: string) => setFacts((f) => ({ ...f, [k]: v }));
+  const use = (t: Template) => {
+    setTemplate(t);
+    go("details");
+  };
   const choose = (c: Card) => {
     setCard(c);
     setPast([]);
     setNote("");
     go("plan");
-  };
-  const more = () => {
-    if (!base) return;
-    const next = directions(base.card, base.brief, newSeed(), 4, seen);
-    setSets(next);
-    setSeen([...new Set([...seen, ...next.map((c) => c.design)])]);
-    scrollTo({ top: 0, behavior: "smooth" });
   };
   const change = async (say: string) => {
     if (!card || say.trim().length < 2) return;
@@ -140,7 +89,7 @@ export default function Start() {
       word = r.changed.length ? `Updated: ${r.changed.join(", ")}.` : "We couldn't match that to a change. Try naming a colour, a place or a material.";
     }
     setPast((p) => [...p, card]);
-    setCard({ ...next, photos: card.photos });
+    setCard({ ...next, photos: card.photos, place: card.place });
     setNote(word);
     setAsk("");
     setBusy("");
@@ -158,40 +107,34 @@ export default function Start() {
   };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (from === "scratch") return void design(facts, photos);
     if (!template) return;
     if (nameFor(template).needed && !facts.names.trim()) return setProblem("Add the name first, so your card doesn't go out with ours.");
-    setSets([]);
-    choose(fill(template, facts, photos));
+    choose(fill(template, facts, photos, template.card.rsvp ? place : []));
   };
-  const way = (w: "scratch" | "template") => {
-    setFrom(w);
-    setProblem("");
-  };
-
   const at = STEPS.findIndex(([s]) => s === step);
-  const scratch = from === "scratch";
   const form = (
     <form className="brief" onSubmit={submit}>
-      {scratch && (
-        <fieldset>
-          <legend>What&apos;s the occasion?</legend>
-          <div className="chips">{OCCASIONS.map((o) => <button key={o} type="button" aria-pressed={facts.occasion === o} onClick={() => put("occasion", facts.occasion === o ? "" : o)}>{o}</button>)}</div>
-        </fieldset>
-      )}
       <label className="tell">
-        <span>{scratch ? "Tell us about it" : "Your message (optional)"}</span>
-        <textarea className="box" rows={scratch ? 4 : 3} maxLength={scratch ? 1500 : TEXT_LIMITS.message} value={facts.about} onChange={(e) => put("about", e.target.value)}
-          placeholder={scratch ? "A small beach wedding in Goa. Barefoot, warm colours, nothing too formal. Mehendi on the 10th, pheras at sunset." : template ? fill(template, facts, []).text.message : ""} />
+        <span>Your message (optional)</span>
+        <textarea className="box" rows={3} maxLength={TEXT_LIMITS.message} value={facts.about} onChange={(e) => put("about", e.target.value)}
+          placeholder={template ? fill(template, facts, []).text.message : ""} />
       </label>
       <div className="boxes">
         {BOXES.map(([k, label, hint]) => (
           <label key={k}>
-            <span>{!scratch && template && k === "names" ? nameFor(template).label : label}</span>
-            <input value={facts[k]} maxLength={k === "names" ? 48 : 60} placeholder={!scratch && template && k === "names" ? nameFor(template).hint : hint} onChange={(e) => put(k, e.target.value)} />
+            <span>{template && k === "names" ? nameFor(template).label : label}</span>
+            <input value={facts[k]} maxLength={k === "names" ? 48 : 60} placeholder={template && k === "names" ? nameFor(template).hint : hint} onChange={(e) => put(k, e.target.value)} />
           </label>
         ))}
       </div>
+      {template?.card.rsvp && (
+        <fieldset>
+          <legend>Your venue, in 3D</legend>
+          <VenuePhotos card={{ ...template.card, text: fill(template, facts, []).text }} place={place} onChange={setPlace} />
+        </fieldset>
+      )}
+      <fieldset>
+      <legend>Photos of you</legend>
       <div className="add">
         {photos.map((p, i) => (
           <figure key={i}>
@@ -212,8 +155,9 @@ export default function Start() {
         )}
         <p className="note">Optional, up to {MAX_PHOTOS}. Leave it empty and we&apos;ll pick real photographs that suit your day.</p>
       </div>
+      </fieldset>
       {problem && <p className="problem" role="alert">{problem}</p>}
-      <button className="btn rani big" disabled={!!busy}>{busy ? `${busy}…` : scratch ? "Show me four designs" : "Make the plan"}</button>
+      <button className="btn rani big" disabled={!!busy}>{busy ? `${busy}…` : "Make the plan"}</button>
     </form>
   );
 
@@ -224,51 +168,33 @@ export default function Start() {
         <ol aria-label="Progress">
           {STEPS.map(([s, name], i) => (
             <li key={s} data-done={i < at || undefined} aria-current={i === at ? "step" : undefined}>
-              {i < at && !(s === "designs" && !sets.length) ? <button onClick={() => go(s)}>{name}</button> : <span>{name}</span>}
+              {i < at ? <button onClick={() => go(s)}>{name}</button> : <span>{name}</span>}
             </li>
           ))}
         </ol>
-        {draft && step === "brief" ? <Link className="resume" href="/studio">Continue my last card</Link> : <i />}
+        {draft && at < 2 ? <Link className="resume" href="/studio">Continue my last card</Link> : <i />}
       </header>
       <main>
-        {step === "brief" && (
+        {step === "template" && (
           <>
-            <h1 ref={top} tabIndex={-1}>Start with <em>your idea</em></h1>
-            <div className="ways" role="group" aria-label="How to start">
-              <button aria-pressed={scratch} onClick={() => way("scratch")}><b>From scratch</b>Tell us the occasion. We design it four ways.</button>
-              <button aria-pressed={!scratch} onClick={() => way("template")}><b>From a template</b>Pick a finished card. Put your names on it.</button>
-            </div>
-            {scratch ? <div className="with sketch">{form}<div className="chosen">{live && <Thumb id={`live${live.occasion}${live.text.title}${live.design}${live.world}${JSON.stringify(live.palette)}`} card={live} width={420} play="never" />}<p>{facts.occasion || about ? "A first sketch. It changes as you type." : "A sample. Yours appears here as you type."}</p></div></div> : template ? (
-              <div className="with">
-                <div className="chosen">
-                  <Thumb key={template.id} id={template.id} card={template.card} width={360} />
-                  <p><b>{template.name}</b>{template.card.occasion}</p>
-                  <button className="btn line small" onClick={() => setTemplate(null)}>Choose another</button>
-                </div>
-                {form}
-              </div>
-            ) : (
-              <ul className="pick">
-                {TEMPLATES.map((t) => <li key={t.id}><button onClick={() => { setTemplate(t); setProblem(""); }}><Thumb id={t.id} card={t.card} width={360} /><b>{t.name}</b><span>{t.card.occasion}</span></button></li>)}
-              </ul>
-            )}
+            <h1 ref={top} tabIndex={-1}>Pick <em>a card</em></h1>
+            <p className="lead">Each one is a finished design. Next, you put your names, your photos and your venue in it.</p>
+            <ul className="pick">
+              {TEMPLATES.map((t) => <li key={t.id}><button onClick={() => use(t)}><Thumb id={t.id} card={t.card} width={360} /><b>{t.name}</b><span>{t.card.occasion}</span></button></li>)}
+            </ul>
           </>
         )}
-        {step === "designs" && base && (
+        {step === "details" && template && (
           <>
-            <h1 ref={top} tabIndex={-1}>{["", "One way", "Two ways", "Three ways", "Four ways"][sets.length]} to <em>do it</em></h1>
-            <p className="lead">Same words, different ideas. {base.by && `Written by ${base.by}. `}Pick the one that feels right. You can still change everything in it.</p>
-            <ul className="four">
-              {sets.map((c) => (
-                <li key={`${c.design}${c.seed}`}>
-                  <button onClick={() => choose(c)}>
-                    <Thumb id={`way${c.design}${c.seed}`} card={c} width={420} />
-                    <b>{DESIGN_NAMES[c.design].name}</b><span>{DESIGN_NAMES[c.design].line}</span><i className="btn small">Choose this</i>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="row then"><button className="btn line" onClick={more}>Show four more</button><button className="btn line" onClick={() => go("brief")}>Edit the brief</button></div>
+            <h1 ref={top} tabIndex={-1}>Make it <em>yours</em></h1>
+            <div className="with">
+              <div className="chosen">
+                <Thumb key={template.id} id={template.id} card={template.card} width={360} />
+                <p><b>{template.name}</b>{template.card.occasion}</p>
+                <button className="btn line small" onClick={() => go("template")}>Choose another</button>
+              </div>
+              {form}
+            </div>
           </>
         )}
         {step === "plan" && card && (

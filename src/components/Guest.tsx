@@ -7,6 +7,7 @@ import { album, isSolemn } from "@/lib/photos";
 import type { Player, PlayerState } from "@/lib/player";
 import Stage from "./Stage";
 import DateReveal from "./DateReveal";
+import Flight from "./Flight";
 import NoteReveal from "./NoteReveal";
 import Shows from "./Shows";
 import { groundOf, LOOKS } from "@/lib/engine/designs";
@@ -108,7 +109,9 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
 
       {opened && <div className="story" id="story">
         {ORDER[card.journey.first].map((k) => <Fragment key={k}>{parts[k]}</Fragment>)}
-        {place && (inlaid ? <Inlay card={card} shot={pics.venue} flip={card.events.length % 2 === 1}>{where}</Inlay> : <Scene className="event-shot venue">
+        {card.place.length > 0 ? <Flight card={card} intro="Come and see the place">
+          <p className="fly-who">{t.title}</p>{t.venue ? where : <h2>We&apos;ll see you here</h2>}{t.date && <p className="fly-when">{[t.date, t.time].filter(Boolean).join(", ")}</p>}
+        </Flight> : place && (inlaid ? <Inlay card={card} shot={pics.venue} flip={card.events.length % 2 === 1}>{where}</Inlay> : <Scene className="event-shot venue">
           <Photo shot={pics.venue} />
           <div className="caption">{where}</div>
         </Scene>)}

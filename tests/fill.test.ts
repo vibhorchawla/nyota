@@ -4,7 +4,7 @@ import { TEMPLATES } from "@/lib/templates";
 
 describe("a template with someone's own names", () => {
   it("carries nothing over from the sample people", () => {
-    const facts = { occasion: "", about: "", names: "Leela and Omar", date: "", time: "", venue: "", address: "" };
+    const facts = { about: "", names: "Leela and Omar", date: "", time: "", venue: "", address: "" };
     for (const t of TEMPLATES) {
       const c = fill(t, facts, []);
       const all = JSON.stringify([c.text, c.events]);

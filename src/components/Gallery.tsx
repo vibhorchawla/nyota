@@ -25,7 +25,7 @@ export default function Gallery({ limit }: { limit?: number }) {
           </li>
         ))}
       </ul>
-      {!list.length && <p className="empty">No template matches that. <Link href={`/create?prompt=${encodeURIComponent(q + " card")}`}>Describe it instead</Link> and we&apos;ll build one.</p>}
+      {!list.length && <p className="empty">No template matches that. Try another word, or <button className="btn line small" onClick={() => { setQ(""); setGroup("All"); }}>see them all</button>.</p>}
     </>
   );
 }

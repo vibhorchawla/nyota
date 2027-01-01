@@ -183,6 +183,17 @@ export type Palette = {
 /** `photo` is a library photo id or a data-URL picture; left out, one is chosen from the name. */
 export type CardEvent = { name: string; when: string; where: string; photo?: string };
 
+/** The pictures a flight to the venue is made from, in the order guests pass through them. */
+export const PLACE_KINDS = {
+  above: { name: "From above or far away", hint: "A drone shot, a rooftop view, or the whole place from across the road" },
+  front: { name: "The entrance", hint: "Standing back from the front, with some ground and sky in it" },
+  inside: { name: "Inside", hint: "The hall, lawn or mandap, looking down its length" },
+  detail: { name: "A detail", hint: "The stage, a doorway, lights or flowers" },
+} as const;
+export type PlaceKind = keyof typeof PLACE_KINDS;
+/** `far` is the furthest point in the picture, which the camera heads for (0..1 from the top left). */
+export type PlaceShot = { kind: PlaceKind; photo: string; far?: [number, number] };
+
 export type Card = {
   v: 1;
   template?: string;
@@ -216,6 +227,8 @@ export type Card = {
   rsvp: boolean;
   /** The maker's own pictures: data-URL JPEGs, resized in the browser. Empty means the library fills in. */
   photos: string[];
+  /** Photographs of the venue that guests are flown through. Empty when there are none. */
+  place: PlaceShot[];
   /** The opening view, if not the scene's own: a library photo id or a data-URL picture. */
   backdrop?: string;
   /** Data-URL narration, and the maker's own song in place of the built-in music. */
@@ -310,6 +323,7 @@ function triple(v: unknown, fallback: [string, string, string]): [string, string
   return [hex(a[0], fallback[0]), hex(a[1], fallback[1]), hex(a[2], fallback[2])];
 }
 export const MAX_PHOTOS = 6;
+
 const MAX_MEDIA = 1_600_000;
 /** A file kept on the server beside its card, e.g. /api/cards/abcdefghij/media/i0123… (i for pictures, a for sound). */
 export function mediaRef(v: unknown): { card: string; file: string } | null {
@@ -342,6 +356,19 @@ export function sanitizePalette(input: unknown, base: Palette): Palette {
     paperInk: readable(hex(p.paperInk, base.paperInk), paper, 6),
     ink: readable(hex(p.ink, base.ink), mix(sky[0], sky[1], 0.7), 4.5),
   };
+}
+
+/** One picture of each kind at most. `far` is kept only when it is a real point on the picture. */
+function places(list: unknown[]): PlaceShot[] {
+  const out = new Map<PlaceKind, PlaceShot>();
+  for (const item of list) {
+    const x = obj(item);
+    const photo = picture(x.photo);
+    if (!photo || typeof x.kind !== "string" || !Object.hasOwn(PLACE_KINDS, x.kind) || out.has(x.kind as PlaceKind)) continue;
+    const far = Array.isArray(x.far) && x.far.length === 2 && x.far.every((n) => typeof n === "number" && n >= 0 && n <= 1) ? (x.far as [number, number]) : undefined;
+    out.set(x.kind as PlaceKind, { kind: x.kind as PlaceKind, photo, ...(far && { far }) });
+  }
+  return [...out.values()];
 }
 
 export function sanitizeCard(input: unknown, base: Card): Card {
@@ -388,6 +415,7 @@ export function sanitizeCard(input: unknown, base: Card): Card {
     events,
     rsvp: typeof c.rsvp === "boolean" ? c.rsvp : base.rsvp,
     photos,
+    place: Array.isArray(c.place) ? places(c.place) : base.place,
     backdrop: "backdrop" in c ? picture(c.backdrop) : base.backdrop,
     voice: "voice" in c ? media(c.voice, "audio") : base.voice,
     song: "song" in c ? media(c.song, "audio") : base.song,
@@ -398,7 +426,7 @@ export function sanitizeCard(input: unknown, base: Card): Card {
 export function lightCard(card: Card): Card {
   const light = (v?: string) => (isPhoto(v) ? v : undefined);
   const events = card.events.map(({ photo, ...e }) => ({ ...e, ...(light(photo) && { photo }) }));
-  return { ...card, events, photos: [], backdrop: light(card.backdrop), voice: undefined, song: undefined };
+  return { ...card, events, photos: [], place: [], backdrop: light(card.backdrop), voice: undefined, song: undefined };
 }
 
 /** "26 August 2027", "Aug 26, 2027" or ISO. Local midnight; null when it cannot be read. */
@@ -431,4 +459,4 @@ export function monogramOf(title: string): string {
  * missing, so a card never picks up the base card's picture, voice or song. Cards saved
  * before there were designs all had gold lettering.
  */
-export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", backdrop: undefined, voice: undefined, song: undefined, ...obj(input) }, base);
+export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", place: [], backdrop: undefined, voice: undefined, song: undefined, ...obj(input) }, base);

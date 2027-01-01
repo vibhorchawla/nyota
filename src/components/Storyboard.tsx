@@ -24,6 +24,7 @@ function caption(card: Card, s: Scene): [string, string] {
     case "photo": return card.photos.length ? [`Your photo ${s.n! + 1}`, "It gets a moment to itself."] : ["A picture of the day", "From our library. Yours can replace it."];
     case "message": return ["Your note", NOTE[card.journey.note]];
     case "event": return [card.events[s.n!]?.name || "A function", "With its own picture, time and place."];
+    case "place": return ["The venue", `Flown through in 3D, from ${card.place.length} photo${card.place.length > 1 ? "s" : ""}. Guests steer it by scrolling.`];
     case "date": return ["The date", card.text.date ? DATE[card.journey.date] : "Still to be added."];
     default: return ["The goodbye", card.rsvp ? "Your closing line, then a place to reply." : "Your closing line."];
   }

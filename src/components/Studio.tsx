@@ -7,6 +7,7 @@ import {
 } from "@/lib/card";
 import { worldPalette } from "@/lib/composer";
 import { newDesign, newJourney } from "@/lib/journey";
+import VenuePhotos from "./VenuePhotos";
 import { shrinkImage, shrinkSong } from "@/lib/media";
 import { loadDraft, myCards, saveDraft, savePreview } from "@/lib/mine";
 import { album, isPhoto, shotOf, WORLD_PHOTOS } from "@/lib/photos";
@@ -22,7 +23,7 @@ import Stage from "./Stage";
 type Abilities = { text: { id: string; label: string; model: string }[]; image: { id: string; label: string }[]; voice: boolean };
 type Line = { who: "you" | "nyota"; text: string; by?: string; warn?: string };
 export type Owner = { id: string; key: string } | null;
-const TABS = ["Describe", "Words", "Photos", "Reveals", "Look", "Sound"] as const;
+const TABS = ["Change", "Words", "Photos", "Reveals", "Look", "Sound"] as const;
 type Tab = (typeof TABS)[number];
 
 const LABEL: Record<TextKey, string> = {
@@ -50,7 +51,7 @@ const WELLS: [string, keyof Palette, number?][] = [
 ];
 
 /** A template keeps its cover; the pictures inside are drawn afresh for each new card. */
-const fresh = (id = TEMPLATES[0].id): Card => ({ ...structuredClone(templateById(id)!.card), seed: newSeed() });
+const fresh = (id = TEMPLATES[0].id): Card => ({ ...structuredClone(templateById(id)!.card), seed: newSeed(), place: [] });
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 /** A designer returns words and choices, never media: put back what the maker added. */
 function keepMedia(made: Card, was: Card, asked: string): Card {
@@ -61,7 +62,7 @@ function keepMedia(made: Card, was: Card, asked: string): Card {
     return { ...e, ...(old?.photo && { photo: old.photo }) };
   });
   const cover = was.backdrop && !isPhoto(was.backdrop) ? was.backdrop : made.backdrop ?? (same ? was.backdrop : undefined);
-  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, voice: drop("voice|narration") ? undefined : was.voice, song: drop("songs?") ? undefined : was.song, backdrop: cover };
+  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, song: drop("songs?") ? undefined : was.song, backdrop: cover };
 }
 /** Show our own wording for network failures and the server's wording for everything else. */
 const explain = (e: unknown, or: string) => (e instanceof Error && e.message && !/fetch|JSON|network/i.test(e.message) ? e.message : or);
@@ -85,7 +86,7 @@ export default function Studio({ first }: { first?: Card }) {
   const [owner, setOwner] = useState<Owner>(null);
   const [can, setCan] = useState<Abilities>({ text: [], image: [], voice: false });
   const [provider, setProvider] = useState("auto");
-  const [tab, setTab] = useState<Tab>("Describe");
+  const [tab, setTab] = useState<Tab>("Change");
   const [lines, setLines] = useState<Line[]>([]);
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState("");
@@ -113,29 +114,24 @@ export default function Studio({ first }: { first?: Card }) {
     setCard({ ...card, ...patch });
   };
 
-  const ask = useCallback(async (text: string, current: Card | null, who = "auto") => {
-    setBusy(current ? "Changing your card" : "Designing your card");
+  const ask = useCallback(async (text: string, current: Card, who = "auto") => {
+    setBusy("Changing your card");
     setProblem("");
     setLines((l) => [...l, { who: "you", text }]);
     try {
       const res = await fetch("/api/generate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text, card: current ? lightCard(current) : undefined, provider: who }),
+        body: JSON.stringify({ prompt: text, card: lightCard(current), provider: who }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      const made: Card = current
-        ? keepMedia(data.card, current, text)
-        : data.card;
-      if (current) setPast((p) => [...p.slice(-29), current]);
+      const made = keepMedia(data.card, current, text);
+      setPast((p) => [...p.slice(-29), current]);
       stamp.current = 0;
       setCard(made);
       setLines((l) => [...l, { who: "nyota", text: data.note || "Here's your card.", by: data.by, warn: data.failed }]);
-      if (!current) player.current?.seek(0);
-      return true;
     } catch (e) {
       setLines((l) => [...l, { who: "nyota", text: explain(e, "We couldn't reach the server. Check your connection and try again.") }]);
-      return false;
     } finally {
       setBusy("");
     }
@@ -162,21 +158,20 @@ export default function Studio({ first }: { first?: Card }) {
         return;
       }
       const t = templateById(q.get("template"));
-      const text = q.get("prompt")?.slice(0, 2000);
       history.replaceState(null, "", t ? `/studio?template=${t.id}` : "/studio");
       if (t) {
         setCard(fresh(t.id));
         setTab("Words");
-      } else if (text) {
-        if (!(await ask(text, null))) setCard(fresh());
       } else {
         const draft = loadDraft();
-        setCard(draft ? restoreCard(draft, fresh()) : fresh());
-        if (draft) setLines([{ who: "nyota", text: "Welcome back. This is the card you were working on." }]);
+        // every card begins as a template
+        if (!draft) return location.replace("/create");
+        setCard(restoreCard(draft, fresh()));
+        setLines([{ who: "nyota", text: "Welcome back. This is the card you were working on." }]);
       }
     };
     void boot();
-  }, [ask, first]);
+  }, [first]);
 
   useEffect(() => {
     if (!card || owner) return;
@@ -244,12 +239,11 @@ export default function Studio({ first }: { first?: Card }) {
     else (p[key] as string[])[i] = value;
     set({ palette: sanitizeCard({ palette: p }, card).palette });
   };
-  const send = (fromScratch: boolean) => {
+  const send = () => {
     const say = prompt.trim();
     if (say.length < 2) return;
-    if (fromScratch) setOwner(null);
     setPrompt("");
-    void ask(say, fromScratch ? null : card, provider);
+    void ask(say, card, provider);
   };
   const files = (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = [...(e.target.files ?? [])];
@@ -257,20 +251,19 @@ export default function Studio({ first }: { first?: Card }) {
     return list;
   };
 
-  const describe = (
+  const changes = (
     <div className="chat">
       <div className="log" ref={log} aria-live="polite">
-        {!lines.length && <div className="hello"><h2>What should change?</h2><p>Describe a brand new card, or ask for a change to this one. You can also edit everything by hand in the other tabs.</p></div>}
+        {!lines.length && <div className="hello"><h2>What should change?</h2><p>Ask for it in your own words, or edit everything by hand in the other tabs.</p></div>}
         {lines.map((l, i) => <div key={i} className={l.who}><p>{l.text}</p>{l.by && <small>{l.warn ? `${l.warn} ` : ""}Designed by {l.by === "Built-in designer" ? "the built-in designer" : l.by}</small>}</div>)}
         {busy && <div className="nyota"><p>{busy}…</p></div>}
       </div>
       <div className="ideas">{IDEAS.map((t) => <button key={t} type="button" disabled={!!busy} onClick={() => ask(t, card, provider)}>{t}</button>)}</div>
-      <form onSubmit={(e) => { e.preventDefault(); send(false); }}>
+      <form onSubmit={(e) => { e.preventDefault(); send(); }}>
         <label className="sr" htmlFor="say">Your request</label>
-        <textarea id="say" className="box" rows={3} maxLength={2000} placeholder="e.g. A Nikah invite for Zoya and Rehan on 19 March at Taj Lawns" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+        <textarea id="say" className="box" rows={3} maxLength={2000} placeholder="e.g. Change the venue to Taj Lawns and use piano music" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
         <div className="row">
           <button className="btn rani small" disabled={!!busy || prompt.trim().length < 2}>Change this card</button>
-          <button type="button" className="btn line small" disabled={!!busy || prompt.trim().length < 2} onClick={() => send(true)}>Make a new card</button>
         </div>
         {can.text.length > 0 ? (
           <label className="who"><span>Designer</span>
@@ -280,7 +273,7 @@ export default function Studio({ first }: { first?: Card }) {
               <option value="builtin">Built-in designer</option>
             </select>
           </label>
-        ) : <p className="note">No AI model is connected, so the built-in designer is reading your prompts. Add a key on the server to use Claude, OpenAI, Gemini and others.</p>}
+        ) : <p className="note">No AI model is connected, so the built-in designer is reading your requests. Add a key on the server to use Claude, OpenAI, Gemini and others.</p>}
       </form>
     </div>
   );
@@ -390,6 +383,10 @@ export default function Studio({ first }: { first?: Card }) {
   };
   const pictures = (
     <div className="look">
+      <fieldset>
+        <legend>Your venue, in 3D</legend>
+        <VenuePhotos card={card} place={card.place} onChange={(place) => set({ place })} />
+      </fieldset>
       <fieldset>
         <legend>Your photos</legend>
         <div className="photos">
@@ -501,9 +498,9 @@ export default function Studio({ first }: { first?: Card }) {
         </div>
         <div className="pane" id="pane" role="tabpanel" aria-labelledby={`tab-${tab[0]}`}>
           {problem && <p className="problem" role="alert">{problem}</p>}
-          {tab === "Describe" ? describe : tab === "Words" ? words : tab === "Photos" ? pictures : tab === "Reveals" ? guest : tab === "Look" ? look : media}
+          {tab === "Change" ? changes : tab === "Words" ? words : tab === "Photos" ? pictures : tab === "Reveals" ? guest : tab === "Look" ? look : media}
         </div>
-        <p className="elsewhere"><Link href="/create">Start a new card</Link> <Link href="/templates">Browse templates</Link></p>
+        <p className="elsewhere"><Link href="/create">Start from another template</Link></p>
       </section>
       {picking !== null && <PhotoPicker title={picking === "cover" ? "Behind the names" : `Picture for ${card.events[picking]?.name}`} card={card} own={own}
         value={picking === "cover" ? card.backdrop : card.events[picking]?.photo} onClose={() => setPicking(null)}

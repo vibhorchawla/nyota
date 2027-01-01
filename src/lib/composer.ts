@@ -554,6 +554,7 @@ export function compose(prompt: string, seed?: number): { card: Card; note: stri
     events,
     rsvp: invite,
     photos: [],
+    place: [],
     // the template's own opening picture suits its occasion, unless another scene was asked for
     backdrop: seed || look || (world && world !== base.world) ? undefined : base.backdrop,
     voice: undefined,

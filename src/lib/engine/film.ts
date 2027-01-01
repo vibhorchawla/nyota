@@ -8,12 +8,13 @@ import { alpha, contrast, FORMATS, luminance, mix, parseDate, readable, type Car
 import { album, type Shot } from "../photos";
 import { buildAir } from "./air";
 import { buildGround, buildTitle, cover, facesFor, loadDesign, LOOKS, wantsPortrait } from "./designs";
+import { buildFlight } from "./flight";
 import { buildOpener, loadKit, waxSeal } from "./openers";
 import { archPath, canvas, clamp, dot, ease, easeOut, foil, glow, grain, light, span, TAU, vgrad, type Ctx } from "./paint";
 import { buildPlate, loadImage, soften, type Plate, type Stage } from "./photo";
 import { cssFont, drawStack, FACES, layout, loadFaces, stack, type DrawItem, type Fill, type Item, type Stack } from "./type";
 
-export type SceneKind = "open" | "title" | "photo" | "message" | "event" | "date" | "close";
+export type SceneKind = "open" | "title" | "photo" | "message" | "event" | "place" | "date" | "close";
 /** `n` counts photos and functions. */
 export type Scene = { kind: SceneKind; start: number; dur: number; n?: number };
 export type Timeline = { scenes: Scene[]; duration: number; opensAt: number; hold: number; rest: number; poster: number };
@@ -27,6 +28,7 @@ export function timelineOf(card: Card): Timeline {
   for (let i = 0; i < moments; i++) plan.push(["photo", snap(moments > 3 ? 2.5 : 3.2), i]);
   if (text.message) plan.push(["message", snap(3 + text.message.length * 0.024)]);
   card.events.forEach((_, i) => plan.push(["event", snap(2.8), i]));
+  if (card.place.length) plan.push(["place", snap(2.4 + card.place.length * 2.5)]);
   if (text.date || text.venue) plan.push(["date", snap(5)]);
   plan.push(["close", snap(4.6)]);
   let t = 0;
@@ -166,13 +168,14 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   /** Which photograph each scene is filmed on. */
   const shotFor = (s: Scene): Shot =>
     s.kind === "photo" ? pics.moments[s.n!] : s.kind === "event" ? pics.events[s.n!] : s.kind === "message" ? pics.message : s.kind === "date" ? pics.date : s.kind === "close" ? pics.close : pics.hero;
-  const wanted = opts.front ? [pics.hero, ...(wantsPortrait(card) && pics.moments[0] ? [pics.moments[0]] : [])] : timeline.scenes.map(shotFor);
+  const wanted = opts.front ? [pics.hero, ...(wantsPortrait(card) && pics.moments[0] ? [pics.moments[0]] : [])] : timeline.scenes.filter((s) => s.kind !== "place").map(shotFor);
   const allText = Object.values(text).join(" ") + card.events.map((e) => `${e.name} ${e.when} ${e.where}`).join(" ");
-  const [images, kit, tex] = await Promise.all([
+  const [images, kit, tex, , flight] = await Promise.all([
     Promise.all([...new Map(wanted.map((s) => [s.key, s])).values()].map(async (s) => [s, await loadImage(small ? s.small : s.src)] as const)),
     loadKit(card, small),
     loadDesign(card),
     loadFaces(set, allText + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", facesFor(card)),
+    opts.front || !card.place.length ? null : buildFlight(card, small ? 760 : 1920),
   ]);
   const grade = { sky: p.sky, strength: luminance(mix(p.sky[0], p.sky[1], 0.5)) < 0.08 ? 0.26 : 0.36 };
   const plates = new Map<string, Plate>();
@@ -264,6 +267,12 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
     text.venue && mark(1.1, 30),
     text.venue && line(text.venue, 82, { head: true, delay: 1.2, gap: 28, lines: 2 }),
     text.address && line(text.address, 47, { delay: 1.6, gap: 12, lines: 3, lead: 1.3 }),
+  ]));
+  stacks.set("place", stack([
+    layout(m, set, { text: text.title, role: "body", size: 50, fill: { color: ink }, max: room, maxLines: 2, effect: "fade", delay: 0 }),
+    rule(metal, 0.1, 22, 130),
+    text.venue && layout(m, set, { text: text.venue, role: "display", size: 138, fill: headline, max: room, maxLines: 3, effect: set === "romance" ? "wipe" : "letters", delay: 0.15, gap: 18, lead: 1.1 }),
+    text.address && layout(m, set, { text: text.address, role: "body", size: 50, fill: { color: ink }, max: room, maxLines: 3, effect: "fade", delay: 0.6, gap: 20, lead: 1.3 }),
   ]));
   const signScript = set === "romance" || set === "regal";
   const stamp = opts.front ? null : waxSeal(kit.seal, contrast(p.bloom[0], "#ffffff") > 3 ? mix(p.bloom[0], "#3a0410", 0.35) : mix(p.foil, "#8a5a17", 0.3), text.monogram, display, Math.round(300 * scale));
@@ -446,6 +455,16 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
   const n = timeline.scenes.length;
   /** The photograph under a scene, moving slowly the whole time it is on screen. */
   function picture(ctx: Ctx, s: Scene, t: number, idle: number) {
+    if (s.kind === "place") {
+      const k = span(t, s.start, s.start + s.dur);
+      if (flight) flight.draw(ctx, W, H, k, idle);
+      else hero.draw(ctx, k, idle);
+      ctx.save();
+      ctx.globalAlpha *= 0.85 * (flight ? span(k, flight.words - 0.08, flight.words + 0.12) : 1);
+      ctx.drawImage(vignette, 0, 0, W, H);
+      ctx.restore();
+      return;
+    }
     if (s.kind === "title" && titled) return titled.draw(ctx, t - s.start, idle);
     const pl = plateFor(s);
     if (ground && (s.kind === "message" || s.kind === "date" || (s.kind === "event" && inset))) {
@@ -477,6 +496,24 @@ export async function createFilm(card: Card, size: number | { w: number; h: numb
     const last = s === timeline.scenes[n - 1];
     const out = last ? 0 : ease(span(t, s.start + s.dur - 0.45, s.start + s.dur));
     if (out >= 1) return;
+    if (s.kind === "place") {
+      // the words stand in the room, and the camera comes up to them
+      const at = s.start + s.dur * (flight?.words ?? 0.3);
+      const st = stacks.get("place")!;
+      const near = ease(span(t, at, s.start + s.dur));
+      if (t < at) return;
+      const k = Math.min(1, (H * 0.8) / st.h) * (0.62 + 0.38 * near);
+      ctx.save();
+      ctx.globalAlpha *= (1 - out) * clamp((t - at) * 2);
+      const w = Math.min(W * 1.35, room + 700) * (0.8 + 0.2 * near);
+      const h = st.h * k + 560;
+      ctx.drawImage(shade, W / 2 - w / 2, H * 0.5 - h / 2, w, h);
+      ctx.translate(W / 2, H * 0.5);
+      ctx.scale(k, k);
+      drawStack(ctx, st, -st.h / 2, t - at);
+      ctx.restore();
+      return;
+    }
     ctx.save();
     ctx.globalAlpha *= 1 - out;
     if (inset && (s.kind === "event" || s.kind === "message")) {

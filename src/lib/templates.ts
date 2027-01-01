@@ -1,4 +1,4 @@
-import { monogramOf, type Card, type CardEvent, type DateBy, type First, type Note, type Palette, type Show } from "./card";
+import { monogramOf, type Card, type CardEvent, type DateBy, type First, type Note, type Palette, type PlaceShot, type Show } from "./card";
 import type { PhotoId } from "./photos";
 
 export const GROUPS = ["Weddings", "Festivals", "Family", "Birthdays", "Work & parties"] as const;
@@ -24,8 +24,15 @@ function make(id: string, name: string, group: Group, occasion: string, tags: st
   const text: Card["text"] = {
     kicker: "", subtitle: "", message: "", date: "", time: "", venue: "", address: "", signoff: "", monogram: monogramOf(words.title), ...words,
   };
-  return { id, name, group, tags, card: { v: 1, template: id, occasion, format: "9:16", ...rest, journey: { note, date, shows, first }, seed: [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7), palette, text, events, rsvp, photos: [], backdrop: cover } };
+  return { id, name, group, tags, card: { v: 1, template: id, occasion, format: "9:16", ...rest, journey: { note, date, shows, first }, seed: [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7), palette, text, events, rsvp, photos: [], place: PLACES[id] ?? [], backdrop: cover } };
 }
+/** Sample venues, built from library photographs, for cards that show the flight. */
+const PLACES: Record<string, PlaceShot[]> = {
+  "rang-mahal": [{ kind: "above", photo: "citypalace" }, { kind: "front", photo: "stepgate" }, { kind: "inside", photo: "redcarpet" }],
+  kalyanam: [{ kind: "front", photo: "templespire" }, { kind: "inside", photo: "mandaptent" }],
+  noor: [{ kind: "above", photo: "minaret" }, { kind: "front", photo: "marblearch" }, { kind: "detail", photo: "treelights" }],
+  "vow-window": [{ kind: "inside", photo: "vaulted" }, { kind: "detail", photo: "church" }],
+};
 const ev = (name: string, when: string, where: string): CardEvent => ({ name, when, where });
 
 /** Names, dates and places below are samples that show the layout. */

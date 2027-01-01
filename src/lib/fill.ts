@@ -1,9 +1,10 @@
 /** Puts someone's own facts on a template. Sample people, places and dates are taken out, never sent by mistake. */
-import { monogramOf, sanitizeCard, type Card } from "./card";
-import { couple, type Facts } from "./directions";
+import { monogramOf, sanitizeCard, type Card, type PlaceShot } from "./card";
 import { newSeed } from "./rng";
 import type { Template } from "./templates";
 
+export type Facts = { about: string; names: string; date: string; time: string; venue: string; address: string };
+const couple = (names: string) => names.trim().replace(/\s(?:&|and|weds|\+)\s/i, " & ");
 type Words = Partial<Card["text"]>;
 /** Cards whose headline is a greeting, so a name belongs in the closing line instead. */
 const SIGNED: Record<string, string> = {
@@ -28,14 +29,14 @@ const REWRITTEN: Record<string, (name: string) => Words> = {
 export const nameFor = (t: Template) =>
   t.id in SIGNED ? { label: "From (optional)", hint: "The Sharma family", needed: false } : t.id === "opening-night" ? { label: "What's opening?", hint: "Studio Forma Opens", needed: true } : { label: "Names", hint: t.card.text.title.includes("&") ? "Priya and Rohan" : "Priya", needed: t.id !== "heart-letter" };
 
-export function fill(t: Template, f: Facts, photos: string[]): Card {
+export function fill(t: Template, f: Facts, photos: string[], place: PlaceShot[] = []): Card {
   const name = couple(f.names);
   const sign = SIGNED[t.id];
   const own: Words = sign
     ? { signoff: name ? `${t.card.rsvp ? "See you there" : sign}, ${name}` : sign }
     : { ...(name && { title: name }), ...(name || t.id !== "heart-letter" ? REWRITTEN[t.id]?.(name) : {}) };
   return sanitizeCard({
-    ...t.card, photos, seed: newSeed(),
+    ...t.card, photos, place, seed: newSeed(),
     events: t.card.events.map((e) => ({ name: e.name, when: "", where: "" })),
     text: {
       ...t.card.text, ...own, ...(!sign && name && { monogram: monogramOf(name) }),
