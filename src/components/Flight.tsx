@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MOMENTS, type Card } from "@/lib/card";
 import { buildFlight, inOrder } from "@/lib/engine/flight";
 import { buildMoment } from "@/lib/engine/moments";
+import { pacer } from "@/lib/engine/pace";
 import type { Ctx } from "@/lib/engine/paint";
 
 type Ready = { draw: (ctx: Ctx, W: number, H: number, k: number, t: number) => void; words?: number };
@@ -45,14 +46,16 @@ function Scrub({ card, build, legs, intro, label, ahead = "250% 0px", className 
     let k = -1;
     let shown = false;
     const still = calm();
+    const pace = pacer();
     const frame = (now: number) => {
       id = 0;
       if (!live || !fly) return;
+      pace.tick(now);
       const r = box.getBoundingClientRect();
       const want = still ? 0.96 : Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
       // the camera has some weight, so a flick of the wheel still moves like a drone
       k = k < 0 || Math.abs(want - k) < 0.0004 ? want : k + (want - k) * 0.11;
-      const q = Math.min(devicePixelRatio, 1.6, 1900 / Math.max(el.clientWidth, el.clientHeight));
+      const q = Math.min(devicePixelRatio, 1.6, 1900 / Math.max(el.clientWidth, el.clientHeight)) * pace.fine;
       const [w, h] = [Math.round(el.clientWidth * q), Math.round(el.clientHeight * q)];
       if (el.width !== w || el.height !== h) [el.width, el.height] = [w, h];
       const unit = Math.min(w, h) / 1080;
@@ -62,11 +65,13 @@ function Scrub({ card, build, legs, intro, label, ahead = "250% 0px", className 
       box.style.setProperty("--come", String(Math.min(1, Math.max(0, (k - words) / (0.94 - words)))));
       box.style.setProperty("--sky", String(Math.max(0, 1 - k / 0.13)));
       box.toggleAttribute("data-in", k > words + 0.04);
-      if (shown && (!still || k !== want)) id = requestAnimationFrame(frame);
+      if (shown && (k !== want || (!still && !pace.rest))) id = requestAnimationFrame(frame);
     };
-    const wake = () => { if (!id && shown) id = requestAnimationFrame(frame); };
+    const wake = () => { pace.wake(); if (!id && shown) id = requestAnimationFrame(frame); };
     const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; wake(); });
     io.observe(box);
+    const nudge = () => { if (pace.rest) wake(); };
+    addEventListener("scroll", nudge, { passive: true });
     addEventListener("resize", wake);
     void build(card, keepAt()).then((f) => {
       if (!live) return;
@@ -75,7 +80,7 @@ function Scrub({ card, build, legs, intro, label, ahead = "250% 0px", className 
       if (!f) box.toggleAttribute("data-in", true);
       wake();
     });
-    return () => { live = false; cancelAnimationFrame(id); io.disconnect(); removeEventListener("resize", wake); };
+    return () => { live = false; cancelAnimationFrame(id); io.disconnect(); removeEventListener("scroll", nudge); removeEventListener("resize", wake); };
   }, [card, near, build]);
   return (
     <section ref={root} className={`fly ${className}`} data-ready={ready || undefined} style={{ "--legs": legs } as React.CSSProperties}

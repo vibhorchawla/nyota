@@ -18,7 +18,13 @@ export type Stuff = {
   /** curls a flat thing into a dish */ curl?: number;
   /** varnish over whatever is underneath */ coat?: number;
 };
-type Thing = { shape: string; m: M4; p: Stuff };
+type Thing = {
+  shape: string; m: M4; p: Stuff;
+  /** how many arches it is behind */ world?: number; /** it is the arch itself, so that arch never cuts it */ frame?: boolean;
+  /** a photograph far behind everything: already lit, and casts nothing */ photo?: boolean;
+};
+/** An opening onto the next world: where its foot is, and its size. */
+export type Gate = [number, number, number, number];
 
 /* ---------- shapes of its own ---------- */
 /** A turned cylinder of real size with a rounded rim, so its edge catches the light. */
@@ -39,13 +45,13 @@ const sweep = (): Shape => {
   return { v, i };
 };
 /** Half an Indian arch, foot to point, with its scallops. */
-const archLine = (w: number, foot: number, top: number, n = 90): [number, number][] => {
+export const archLine = (w: number, foot: number, top: number, n = 90, scallop = 1): [number, number][] => {
   const right: [number, number][] = [[w, 0], [w, foot]];
   const lobes = 4;
   for (let i = 1; i <= n; i++) {
     const s = i / n;
     const a = s * (TAU / 4);
-    const bump = Math.abs(Math.sin(s * lobes * Math.PI)) ** 0.7 * 0.075 * w * (1 - s * 0.35);
+    const bump = Math.abs(Math.sin(s * lobes * Math.PI)) ** 0.7 * 0.075 * w * (1 - s * 0.35) * scallop;
     const tip = s > 0.8 ? ((s - 0.8) / 0.2) ** 2 * 0.16 * (top - foot) : 0;
     right.push([(w + bump) * Math.cos(a) ** 0.92, foot + (top - foot) * 0.84 * Math.sin(a) + bump * Math.sin(a) + tip]);
   }
@@ -85,6 +91,7 @@ const smooth = (pts: [number, number][], n: number): [number, number][] => {
 };
 const MADE: Record<string, () => Shape> = {
   sweep,
+  ground: () => ({ v: [[-22, 16], [22, 16], [-22, 0], [22, 0]].flatMap(([x, z]) => [x, 0, z, 0, 1, 0, x / 5, -z / 5]), i: [0, 1, 2, 1, 3, 2] }),
   arch: () => archway(3.75, 2.5, 6.3, 0.7),
   card: SHAPES.card,
   leaf: SHAPES.sheet,
@@ -113,22 +120,28 @@ void main() { if (cut > .5 && texture(pic, uv).a < .5) discard; }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler2D; in vec3 N; in vec3 P; in vec2 uv; in float D; out vec4 o;
 uniform sampler2D pic, grain, sun, sky, floor_; uniform samplerCube room;
-uniform mat4 sunM, skyM; uniform vec3 eye, col, lampDir, lampCol; uniform vec4 stuff; uniform vec4 more; uniform vec2 screen; uniform vec3 focus; uniform float pass, has, cut, wide;
+uniform mat4 sunM, skyM; uniform vec3 eye, col, lampDir, lampCol; uniform vec4 stuff; uniform vec4 more; uniform vec2 screen; uniform vec3 focus; uniform float pass, has, cut, wide, zero, mine, frame_; uniform vec4 gate[6]; uniform int gates; uniform sampler2D hole;
 const float PI = 3.14159;
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 vec2 disc(int i, float n, float a) { float r = sqrt((float(i) + .5) / n), t = float(i) * 2.39996 + a; return r * vec2(cos(t), sin(t)); }
 float shade(vec3 w, vec3 n, float a) {
-  vec4 e = sunM * vec4(w + n * .03, 1.); vec2 u = e.xy / 15. + .5; float z = -e.z / 26.; if (abs(u.x - .5) > .495 || abs(u.y - .5) > .495) return 1.;
+  vec4 e = sunM * vec4(w + n * .03, 1.); vec2 u = e.xy / 15. + .5; float z = -e.z / 26.; float rim = max(abs(u.x - .5), abs(u.y - .5)); if (rim > .495) return 1.;
   float b = 0., c = 0.; for (int i = 0; i < 10; i++) { float d = texture(sun, u + disc(i, 10., a) * .03).r; if (d < z - .0012) { b += d; c++; } }
   if (c < .5) return 1.; float r = clamp((z - b / c) * 26. * .16, .018, .75) / 15.;
-  float s = 0.; for (int i = 0; i < 30; i++) s += step(z - .0012 - r * .09, texture(sun, u + disc(i, 30., a) * r).r); return s / 30.;
+  float s = 0.; for (int i = 0; i < 30; i++) s += step(z - .0012 - r * .09, texture(sun, u + disc(i, 30., a) * r).r); return mix(s / 30., 1., smoothstep(.42, .495, rim));
 }
 // how much of the ceiling a point can see: the soft darkness under and between things
 float open(vec3 w, vec3 n, float a) {
   float s = 0.; vec3 x = w + n * .06; for (int i = 0; i < 20; i++) { float k = i < 10 ? .16 : .75; vec4 e = skyM * vec4(x, 1.); vec2 q = disc(i < 10 ? i : i - 10, 10., a) * k; float d = texture(sky, (e.xy + q) / 15. + .5).r * 14.; float up = -e.z - d; s += up > .03 ? 1. - smoothstep(0., 3.2, up) * .75 : 0.; } return 1. - s / 20.;
 }
+bool through(vec4 g) { vec3 c = eye + (P - eye) * (g.z - eye.z) / (P.z - eye.z); vec2 u = (c.xy - g.xy) / g.w / 8. + vec2(.5, 0.); return u.x > 0. && u.x < 1. && u.y > 0. && u.y < .99 && texture(hole, u).r > .5; }
+// what colour of light the film turns back into this colour
+vec3 unfilm(vec3 y) { y = min(y, vec3(.93)); return (-.59 * y + .03 - sqrt(max(-1.0127 * y * y + 1.3702 * y + .0009, 0.))) / (2. * (2.43 * y - 2.51)) / .92; }
 vec3 envAt(vec3 r, float rough) { return textureLod(room, r, rough * 6.5).rgb; }
 void main() {
+  for (int i = 0; i < gates; i++) { vec4 g = gate[i]; float k = float(i); if (eye.z <= g.z) continue; bool past = P.z < g.z;
+    if (k < mine - .5) { if (!past || !through(g)) discard; } else if (k < mine + .5 && frame_ < .5 && past && through(g)) discard; }
+  if (more.w > .5) { vec3 c = unfilm(texture(pic, 1. - abs(1. - mod(abs(uv), 2.))).rgb); if (pass > 1.5 && P.y < .004) discard; float b = clamp((D - focus.x) / D * focus.y, -1., 1.) * .62; o = pass > .5 && pass < 1.5 ? vec4(c, 1.) : vec4(c / (1. + c), b * .5 + .5); return; }
   vec4 t = vec4(1.); if (has > .5) t = texture(pic, uv); if (cut > .5 && t.a < .5) discard; if (pass > 1.5 && P.y < .004) discard;
   vec3 v = normalize(eye - P), n = normalize(N); bool back = dot(n, v) < 0.; if (back) n = -n;
   vec3 base = pow(col, vec3(2.2)) * t.rgb; float rough = stuff.x, metal = stuff.y, thin = stuff.z, coat = stuff.w; bool floorish = more.y > .5; float level = floorish ? smoothstep(.02, 0., P.y) : 0.;
@@ -139,7 +152,7 @@ void main() {
   float nv = max(dot(n, v), .02); float a = pass > .5 ? 0. : ign(gl_FragCoord.xy) * 6.2832; float nl = dot(n, lampDir);
   float s = nl > 0. ? shade(P, n, a) : 0.; float ao = pass > .5 ? 1. : open(P, n, a);
   // the key light is a pool, not a sun
-  vec2 pool = vec2((P.x - .2) / wide, P.y - 1.7 - .25 * P.z); float spot = .1 + .9 * exp(-dot(pool, pool) * .035);
+  vec2 pool = vec2((P.x - .2) / wide, P.y - 1.7 - .25 * (P.z - zero)); float spot = .1 + .9 * exp(-dot(pool, pool) * .035);
   vec3 L = lampCol * spot; vec3 spec0 = mix(vec3(.04), base, metal);
   if (thin > 0.) { float edge = pow(1. - nv, 1.6); base = pow(base, vec3(mix(.86, 1.7, edge * thin))); }
   vec3 h = normalize(lampDir + v); float nh = max(dot(n, h), 0.), al = max(rough * rough, .012), al2 = al * al; float den = nh * nh * (al2 - 1.) + 1.;
@@ -154,7 +167,7 @@ void main() {
   env *= mix(1., smoothstep(1., .6, rough), step(.5, rough) * (1. - metal));
   lit += env * (spec0 * bf.x + bf.y);
   // a lamp hidden behind the arch
-  if (floorish && P.z < -4.2) { vec2 g = vec2(P.x, P.y - 2.9); lit += base * vec3(1.5, .95, .62) * exp(-dot(g, g) * .11) * 1.5; }
+  if (floorish && more.y < 1.5 && P.z < -4.2) { vec2 g = vec2(P.x, P.y - 2.9); lit += base * vec3(1.5, .95, .62) * exp(-dot(g, g) * .11) * 1.5; }
   if (coat > 0.) lit += envAt(r, .06) * (.03 + .5 * pow(1. - nv, 5.)) * coat * ao + lampCol * spot * s * pow(nh, 900.) * coat * 2.5;
   if (pass > .5 && pass < 1.5) { o = vec4(lit, 1.); return; }
   float coc = clamp((D - focus.x) / D * focus.y, -1., 1.); if (D > focus.x) coc *= .62;
@@ -175,29 +188,34 @@ void main() {
 }`;
 
 type Prog = { p: WebGLProgram; u: (n: string) => WebGLUniformLocation | null };
-export type Shot = { from: V3; to: V3; shift: number; /** distance that is sharp */ focus: number; aperture: number; lamp: V3; wide: number; seed: number };
+export type Shot = { from: V3; to: V3; shift: number; /** distance that is sharp */ focus: number; aperture: number; lamp: V3; wide: number; seed: number;
+  /** tilt of the camera, and how long its lens is */ roll?: number; zoom?: number;
+  gates?: Gate[]; /** how far apart they are */ step?: number; /** where along the way the light falls */ along?: number;
+  /** when this changes, so does what metal reflects */ key?: string;
+};
 
 export class Studio {
   private gl: WebGL2RenderingContext;
   private main: Prog; private depth: Prog; private lens: Prog;
-  private shapes = new Map<string, { vao: WebGLVertexArrayObject; n: number }>();
+  private shapes = new Map<string, { vao: WebGLVertexArrayObject; n: number; bufs: WebGLBuffer[] }>();
   private pics = new Map<object, WebGLTexture>();
   private blank: WebGLTexture;
   private sun; private sky; private room: WebGLTexture; private roomFbo: WebGLFramebuffer; private deep: boolean;
   private size = [0, 0];
   private ms: WebGLFramebuffer | null = null; private shot: { f: WebGLFramebuffer; t: WebGLTexture } | null = null; private mirror: { f: WebGLFramebuffer; t: WebGLTexture } | null = null; private trash: (() => void)[] = [];
-  private ready = false;
+  private ready: string | null = null;
+  private hole: WebGLTexture;
   private made: Record<string, () => Shape>;
 
-  static on(el: HTMLCanvasElement, grain: Pic, extra: Record<string, () => Shape>): Studio | null {
+  static on(el: HTMLCanvasElement, grain: Pic, extra: Record<string, () => Shape>, hole: Pic = null): Studio | null {
     const gl = el.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
     if (!gl) return null;
     // drawn by the processor instead of a graphics chip: far too slow for this
     const who = gl.getExtension("WEBGL_debug_renderer_info");
     if (who && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(who.UNMASKED_RENDERER_WEBGL)))) return null;
-    try { return new Studio(gl, grain, extra); } catch (e) { console.warn(e); return null; }
+    try { return new Studio(gl, grain, extra, hole); } catch (e) { console.warn(e); return null; }
   }
-  private constructor(gl: WebGL2RenderingContext, private grain: Pic, extra: Record<string, () => Shape>) {
+  private constructor(gl: WebGL2RenderingContext, private grain: Pic, extra: Record<string, () => Shape>, hole: Pic) {
     this.gl = gl;
     this.made = { ...MADE, ...extra };
     this.deep = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
@@ -207,6 +225,7 @@ export class Studio {
     this.blank = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.blank);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    this.hole = this.pic(hole);
     this.sun = this.map(2048);
     this.sky = this.map(512);
     this.room = gl.createTexture();
@@ -285,27 +304,41 @@ export class Studio {
     }
     this.trash.push(() => { gl.deleteFramebuffer(ms); gl.deleteRenderbuffer(c); gl.deleteRenderbuffer(z); });
   }
+  /** Another shape it can draw. Only the last dozen given this way are kept. */
+  add(name: string, shape: () => Shape) {
+    this.made[name] = shape;
+    this.guests.push(name);
+    if (this.guests.length < 13) return;
+    const old = this.guests.shift()!;
+    delete this.made[old];
+    const s = this.shapes.get(old);
+    if (s) { s.bufs.forEach((b) => this.gl.deleteBuffer(b)); this.gl.deleteVertexArray(s.vao); this.shapes.delete(old); }
+  }
+  private guests: string[] = [];
   private shape(name: string) {
     let s = this.shapes.get(name);
     if (s) return s;
     const { gl } = this;
+    const bufs = [gl.createBuffer(), gl.createBuffer()];
     const d = this.made[name]();
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs[0]);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d.v), gl.STATIC_DRAW);
     [3, 3, 2].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, [0, 12, 24][i]); });
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[1]);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(d.i), gl.STATIC_DRAW);
-    s = { vao, n: d.i.length };
+    s = { vao, n: d.i.length, bufs };
     this.shapes.set(name, s);
     return s;
   }
   private pic(im: Pic | undefined) {
     if (!im) return this.blank;
     let t = this.pics.get(im);
-    if (t) return t;
+    if (t) { this.pics.delete(im); this.pics.set(im, t); return t; }
     const { gl } = this;
+    // the one not used for longest makes room
+    if (this.pics.size > 40) { const [old, tex] = this.pics.entries().next().value!; gl.deleteTexture(tex); this.pics.delete(old); }
     t = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -317,10 +350,11 @@ export class Studio {
     this.pics.set(im, t);
     return t;
   }
-  private put(g: Prog, things: Thing[], full: boolean, skip?: string) {
+  private step = 0;
+  private put(g: Prog, things: Thing[], full: boolean) {
     const { gl } = this;
-    for (const { shape, m, p } of things) {
-      if (shape === skip) continue;
+    for (const { shape, m, p, world = 0, frame, photo } of things) {
+      if (!full && (photo || shape === "sweep" || shape === "ground")) continue;
       const s = this.shape(shape);
       const tex = this.pic(p.pic);
       gl.activeTexture(gl.TEXTURE0);
@@ -334,7 +368,10 @@ export class Studio {
         const c = rgb(p.color ?? "#ffffff");
         gl.uniform3f(g.u("col"), c[0] / 255, c[1] / 255, c[2] / 255);
         gl.uniform4f(g.u("stuff"), p.rough ?? 0.6, p.metal ?? 0, p.thin ?? 0, p.coat ?? 0);
-        gl.uniform4f(g.u("more"), p.grain ?? 0, shape === "sweep" ? 1 : 0, 0, 0);
+        gl.uniform4f(g.u("more"), p.grain ?? 0, shape === "sweep" ? 1 : shape === "ground" ? 2 : 0, 0, photo ? 1 : 0);
+        gl.uniform1f(g.u("mine"), world);
+        gl.uniform1f(g.u("frame_"), frame ? 1 : 0);
+        gl.uniform1f(g.u("zero"), -world * this.step);
         gl.uniform1f(g.u("has"), p.pic ? 1 : 0);
       }
       gl.drawElements(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0);
@@ -344,11 +381,14 @@ export class Studio {
     const { gl } = this;
     if (gl.isContextLost()) return;
     this.fit(w, h);
-    const look = (from: V3, to: V3) => { const f = to.map((x, i) => x - from[i]); return new At().x(-Math.atan2(f[1], Math.hypot(f[0], f[2]))).y(Math.atan2(f[0], -f[2])).to(-from[0], -from[1], -from[2]); };
+    const look = (from: V3, to: V3) => { const f = to.map((x, i) => x - from[i]); return new At().z(s.roll ?? 0).x(-Math.atan2(f[1], Math.hypot(f[0], f[2]))).y(Math.atan2(f[0], -f[2])).to(-from[0], -from[1], -from[2]); };
+    const mid = s.along ?? 0;
+    this.step = s.step ?? 0;
     const ll = Math.hypot(...s.lamp);
     const dir = s.lamp.map((x) => x / ll) as V3;
-    const sunM = look([dir[0] * 13, 1.6 + dir[1] * 13, -0.8 + dir[2] * 13], [0, 1.6, -0.8]).m;
-    const skyM = look([0, 9, -0.9], [0, 0, -0.9001]).m;
+    const light = (from: V3, to: V3) => { const f = to.map((x, i) => x - from[i]); return new At().x(-Math.atan2(f[1], Math.hypot(f[0], f[2]))).y(Math.atan2(f[0], -f[2])).to(-from[0], -from[1], -from[2]); };
+    const sunM = light([dir[0] * 13, 1.6 + dir[1] * 13, mid - 0.8 + dir[2] * 13], [0, 1.6, mid - 0.8]).m;
+    const skyM = light([0, 9, mid - 0.9], [0, 0, mid - 0.9001]).m;
     gl.useProgram(this.depth.p);
     gl.uniform1i(this.depth.u("pic"), 0);
     for (const [map, m, far] of [[this.sun, sunM, 26], [this.sky, skyM, 14]] as const) {
@@ -358,13 +398,13 @@ export class Studio {
       gl.uniformMatrix4fv(this.depth.u("cam"), false, m);
       gl.uniform4f(this.depth.u("lens"), 2 / 15, 2 / 15, 0, 0);
       gl.uniform1f(this.depth.u("flat_"), far);
-      this.put(this.depth, things, false, "sweep");
+      this.put(this.depth, things, false);
     }
     const g = this.main;
     gl.useProgram(g.p);
     const grain = this.pic(this.grain);
-    ["pic", "grain", "sun", "sky", "floor_", "room"].forEach((n, i) => gl.uniform1i(g.u(n), i));
-    [null, grain, this.sun.t, this.sky.t, this.blank].forEach((t, i) => { if (t) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); } });
+    ["pic", "grain", "sun", "sky", "floor_", "room", "hole"].forEach((n, i) => gl.uniform1i(g.u(n), i));
+    [null, grain, this.sun.t, this.sky.t, this.blank, null, this.hole].forEach((t, i) => { if (t) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); } });
     gl.uniformMatrix4fv(g.u("sunM"), false, sunM);
     gl.uniformMatrix4fv(g.u("skyM"), false, skyM);
     gl.uniform3f(g.u("lampDir"), ...dir);
@@ -372,12 +412,15 @@ export class Studio {
     gl.uniform1f(g.u("flat_"), 0);
     gl.uniform1f(g.u("wide"), s.wide);
     gl.uniform3f(g.u("focus"), s.focus, s.aperture, 0);
-    if (!this.ready) this.shootRoom(g, things);
+    const gates = s.gates ?? [];
+    gl.uniform1i(g.u("gates"), gates.length);
+    if (gates.length) gl.uniform4fv(g.u("gate"), gates.flat());
+    if (this.ready !== (s.key ?? "")) { this.ready = s.key ?? ""; this.shootRoom(g, things); }
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.room);
     // the set seen in the polished floor
     const cam = look(s.from, s.to);
-    const lens = [w > h ? (2 * h) / w : 2, w > h ? 2 : (2 * w) / h, s.shift, 0] as const;
+    const lens = [w > h ? (2 * h) / w : 2, w > h ? 2 : (2 * w) / h].map((x) => x * (s.zoom ?? 1)).concat(s.shift, 0) as [number, number, number, number];
     gl.uniform4f(g.u("lens"), ...lens);
     gl.uniform2f(g.u("screen"), w, h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.mirror!.f);
@@ -387,7 +430,8 @@ export class Studio {
     gl.uniform1f(g.u("pass"), 2);
     gl.uniform3f(g.u("eye"), s.from[0], -s.from[1], s.from[2]);
     gl.uniformMatrix4fv(g.u("cam"), false, cam.size(1, -1, 1).m);
-    this.put(g, things, true);
+    // only where there is a polished floor to see it in
+    if (things.some((x) => x.shape === "sweep" || x.shape === "ground")) this.put(g, things, true);
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_2D, this.mirror!.t);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -419,7 +463,6 @@ export class Studio {
   /** What shiny things reflect: the set itself, photographed all round from the middle, with the studio's lights. Twice, so light also bounces. */
   private shootRoom(g: Prog, things: Thing[]) {
     const { gl } = this;
-    this.ready = true;
     const c: V3 = [0, 1.1, 2.6];
     const faces: [V3, V3][] = [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]];
     const lights: [At, V3, number][] = [

@@ -1,6 +1,6 @@
 /**
- * The flight to the venue: down through cloud, up to the entrance and on into the hall, over
- * the maker's own photographs. `draw` depends only on how far along it is, so a scroll, a
+ * The flight to the venue, through arches from one of the maker's own photographs to the next
+ * (see portals.ts), or on weaker devices down through cloud and over the photographs. `draw` depends only on how far along it is, so a scroll, a
  * preview and the finished video all show the same thing.
  */
 import { luminance, mix, PLACE_KINDS, type Card, type PlaceKind, type PlaceShot } from "../card";
@@ -9,7 +9,8 @@ import { rngFrom } from "../rng";
 import { tinted } from "./openers";
 import { clamp, ease, lerp, light, span, TAU, type Ctx } from "./paint";
 import { loadImage } from "./photo";
-import { buildSpace, nearOf, renderSpace, type Space, type View } from "./space";
+import { buildPortals } from "./portals";
+import { buildSpace, farOf, nearOf, renderSpace, type Space, type View } from "./space";
 
 export const PLACE_ORDER = Object.keys(PLACE_KINDS) as PlaceKind[];
 export const inOrder = (place: PlaceShot[]) => [...place].sort((a, b) => PLACE_ORDER.indexOf(a.kind) - PLACE_ORDER.indexOf(b.kind));
@@ -91,6 +92,10 @@ export async function buildFlight(card: Card, max: number): Promise<Flight | nul
   ]);
   const seen = got.filter(([, im]) => im);
   if (!seen.length) return null;
+  const near = seen.map(([, , depth]) => depth && nearOf(depth));
+  const solid = await buildPortals(card, seen.map(([s, im], i) => ({ kind: s.kind, im: im!, near: near[i], far: s.far ?? farOf(s.kind, im!, near[i]) })), max);
+  if (solid) return solid;
+  // where the studio can't be drawn, the camera moves through the photographs themselves
   const clouds = await Promise.all([1, 2].map((n) => loadImage(`/textures/cloud${n}.webp`)));
   // one at a time with a breath between, and drawn once now, so nothing stalls mid-flight
   const spaces: Space[] = [];

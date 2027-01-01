@@ -4,6 +4,7 @@
  */
 import { rngFrom } from "../rng";
 import { canvas, ease, lerp, span, TAU } from "./paint";
+import { petal } from "./petal";
 import { loadImage } from "./photo";
 import { at, type At } from "./solid";
 import { drum, Studio, type Stuff, type Thing } from "./studio";
@@ -22,25 +23,6 @@ const BALLOONS = [[-2.5, 4.3, -2.7, 0.5, "#f2a324"], [-1.75, 5, -3, 0.44, "#f7e6
 
 /** `w` by `h` pixels; `k` how far scrolled, `t` seconds, `look` where the pointer is. */
 export type Showroom = (w: number, h: number, k: number, t: number, look: [number, number]) => void;
-
-const petal = (color: string, deep: string) => {
-  const [c, x] = canvas(128, 128);
-  const g = x.createRadialGradient(64, 116, 4, 64, 56, 78);
-  g.addColorStop(0, "#f3d3b8");
-  g.addColorStop(0.35, color);
-  g.addColorStop(1, deep);
-  x.fillStyle = g;
-  x.beginPath();
-  x.moveTo(64, 124);
-  x.bezierCurveTo(-8, 88, 4, 2, 52, 7);
-  x.quadraticCurveTo(64, 14, 76, 7);
-  x.bezierCurveTo(124, 2, 136, 88, 64, 124);
-  x.fill();
-  x.clip();
-  x.strokeStyle = "rgb(70 0 25 / .12)";
-  for (let i = -7; i <= 7; i++) { x.beginPath(); x.moveTo(64, 122); x.quadraticCurveTo(64 + i * 7, 70, 64 + i * 8, 4); x.stroke(); }
-  return c;
-};
 
 export async function buildShowroom(el: HTMLCanvasElement): Promise<Showroom | null> {
   const [front, inside, marble, plaster, ...stills] = await Promise.all([
