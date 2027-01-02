@@ -80,6 +80,11 @@ describe("film songs", () => {
     const punjabi = new Set([...PUNJABI].map((k) => SONGS[k as keyof typeof SONGS].title));
     for (const id of ["lohri-night", "anand-karaj", "baisakhi-mela", "roka", "sangeet"]) expect(songs(by(id)).filter((s) => punjabi.has(s)).length, id).toBeGreaterThan(1);
   });
+  it("gives each festival its own songs", () => {
+    const holi = ["balam", "rang", "badri", "holike", "jaijai", "favor", "hori"].map((k) => SONGS[k as keyof typeof SONGS].title);
+    expect(songs(by("gulaal")).sort()).toEqual([...holi].sort());
+    for (const t of TEMPLATES) if (!/holi/i.test(t.card.occasion)) for (const s of songs(t.card)) expect(holi, `${s} on ${t.id}`).not.toContain(s);
+  });
   it("comes only when someone picks it", () => {
     for (const t of TEMPLATES) expect(t.card.tube, t.id).toBeUndefined();
     const base = by("rang-mahal"), picked = { ...SONGS.gallan, opens: true };

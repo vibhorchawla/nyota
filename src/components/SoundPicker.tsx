@@ -4,7 +4,7 @@ import { MUSIC, type Card, type Music, type Tube } from "@/lib/card";
 import { tuneUrl } from "@/lib/audio/music";
 import { soundsFor } from "@/lib/festivals";
 import { isSolemn } from "@/lib/photos";
-import { PUNJABI, SONGS, TUNE_NAMES, TUNES } from "@/lib/sounds";
+import { PUNJABI, SONGS, TUNE_NAMES, TUNES, type SongId } from "@/lib/sounds";
 import OwnMusic from "./OwnMusic";
 import SongPreview from "./SongPreview";
 
@@ -17,6 +17,8 @@ type Props = {
   onWith?: () => void;
 };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const PUNJABI_IDS = new Set([...PUNJABI].map((k) => SONGS[k as SongId].id));
+const isPunjabi = (s: Tube) => PUNJABI_IDS.has(s.id);
 const Note = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11.500" /><circle cx="6.500" cy="18" r="2.500" /><circle cx="16.500" cy="15.500" r="2.500" /></svg>;
 
 /** The card's song: a film song for the day, a song the maker adds, or a tune of ours. One tap picks it and plays it. */
@@ -58,10 +60,13 @@ export default function SoundPicker({ card, set, onHear, onWith }: Props) {
       {picked?.id === s.id && <SongPreview key={taps} tube={picked} autoplay={taps > 0} onMark={(at) => set({ tube: { ...picked, at } })} onRemove={() => set({ tube: undefined })} />}
     </Fragment>
   );
-  // every song, those that suit the day first
-  const ofDay = suits?.songs.map((s) => s.id) ?? [];
-  const rank = (s: Tube) => (ofDay.includes(s.id) ? ofDay.indexOf(s.id) : ofDay.length);
-  const all = Object.entries(SONGS as Record<string, Tube>).sort(([, a], [, b]) => rank(a) - rank(b));
+  // only what suits the day, and the song already on the card if it came from elsewhere
+  const suited = suits?.songs ?? [];
+  const offered = picked && !suited.some((s) => s.id === picked.id) ? [picked, ...suited] : suited;
+  const groups = [
+    { name: "Bollywood songs", songs: offered.filter((s) => !isPunjabi(s)) },
+    { name: "Punjabi songs", songs: offered.filter(isPunjabi) },
+  ].filter((g) => g.songs.length);
   const best = suits?.music ?? "none";
   const near = (TUNES.find(([, set]) => best in set)?.[1] ?? {}) as Partial<Record<Music, string>>;
   const few = [...new Set([best, card.music, ...(Object.keys(near) as Music[])])].filter((k) => k !== "none").slice(0, 6);
@@ -73,16 +78,16 @@ export default function SoundPicker({ card, set, onHear, onWith }: Props) {
   );
   return (
     <div className="songs">
-      {!isSolemn(card) && <section className="day-songs">
+      {!isSolemn(card) && !!groups.length && <section className="day-songs">
         <p className="note">Tap a song to hear its main line. It plays as your card opens.</p>
-        {([["Bollywood songs", false], ["Punjabi songs", true]] as const).map(([name, punjabi]) => <div key={name}>
+        {groups.map(({ name, songs }) => <div key={name}>
           <h3>{name}</h3>
-          <div className="tune-list">{all.filter(([k]) => PUNJABI.has(k) === punjabi).map(([, s]) => record(s))}</div>
+          <div className="tune-list">{songs.map(record)}</div>
         </div>)}
         {card.tube && !card.song && <p className="note">It plays through YouTube, so its album cover shows in a small square on the card. YouTube may play an ad first. If the song can&apos;t start, your card opens with our tune.</p>}
       </section>}
       <section className="add-song" data-on={card.song ? true : undefined}>
-        <header><i aria-hidden="true"><Note /></i><div><h3>{card.song ? "Your song" : "Or add your own song"}</h3><p>{card.song ? "It plays when they open the card." : "Pick a song file from your phone or computer. We find its main line and start it there."}</p></div></header>
+        <header><i aria-hidden="true"><Note /></i><div><h3>{card.song ? "Your song" : groups.length ? "Or add your own song" : "Add your own song"}</h3><p>{card.song ? "It plays when they open the card." : "Pick a song file from your phone or computer. We find its main line and start it there."}</p></div></header>
         <OwnMusic card={card} set={(p) => set(p.song ? { ...p, tube: undefined } : p)} onHear={() => { hush(); onHear?.(); }} onWith={onWith && (() => { hush(); onWith(); })} />
       </section>
       <section>
