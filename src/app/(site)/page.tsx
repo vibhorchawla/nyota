@@ -13,11 +13,13 @@ export default function Home() {
     <main>
       <Hero />
       <SampleFlight />
-      <section className="band">
-        <div className="wrap">
-          <div className="head"><h2>Pick a card. <em>Make it yours.</em></h2><Link className="more" href="/templates">See all templates</Link></div>
-          <Gallery limit={10} />
-        </div>
+      <section className="first-pick">
+        <Gallery limit={10} behind="peacockrangoli" head={<>
+          <div className="head">
+            <div><h2>Pick a card. <em>Make it yours.</em></h2><p className="lead">Search any festival or family day, or start with what&apos;s coming up.</p></div>
+            <Link className="more" href="/templates">See all templates</Link>
+          </div>
+        </>} />
       </section>
       <section className="band" id="how">
         <div className="wrap">

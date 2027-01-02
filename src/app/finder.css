@@ -17,6 +17,11 @@
 @keyframes banner-in { from { opacity: 0; } }
 .banner h1 { text-shadow: 0 2px 20px rgb(30 0 25 / .5); } .banner .lead { text-wrap: balance; color: #fbeaf3; text-shadow: 0 1px 10px rgb(30 0 25 / .6); } .banner .seek { margin-top: 30px; }
 
+/* the same on the home page, where the menu floats over it */
+.first-pick { padding-bottom: clamp(70px, 9vw, 120px); background: linear-gradient(#f9f5fb, #ece0f0); } .first-pick .banner { padding-top: clamp(118px, 11vw, 158px); } .first-pick .seek { scroll-margin-top: 270px; }
+.first-pick .banner h2 { text-shadow: 0 3px 24px rgb(30 0 25 / .6); } .first-pick .banner .more { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 99px; color: #fff; text-decoration: none; background: rgb(43 8 42 / .55); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .55); } .first-pick .banner .more:hover { background: rgb(43 8 42 / .85); }
+.first-pick .leaves button { height: 300px; }
+
 .part { margin: 62px 0 22px; font-size: clamp(1.6rem, 2.8vw, 2.2rem); font-weight: 700; letter-spacing: -.025em; }
 /* what's next, standing in front of the banner */
 .leaves { position: relative; z-index: 1; display: grid; grid-template-columns: 2fr repeat(6, minmax(0, 1fr)); gap: 14px; margin: 34px 0 0; } .finder[data-head] .leaves { margin-top: calc(clamp(150px, 15vw, 196px) * -1 + 44px); }
@@ -36,7 +41,7 @@
 .finder[data-head="day"] .found { position: relative; z-index: 1; margin-top: calc(clamp(150px, 15vw, 196px) * -1 + 20px); padding-top: 0; } .finder[data-head="day"] .found-day { min-height: clamp(130px, 15vw, 176px); margin-bottom: 42px; color: #fff; } .finder[data-head="day"] .found-day h2 { text-shadow: 0 2px 18px rgb(30 0 25 / .6); } .finder[data-head="day"] .found-day p { color: #fbeaf3; }
 @media (max-width: 1000px) {
   .rounds { gap: 4px; } .leaves, .rounds { display: flex; margin-inline: -20px; padding: 6px 20px 44px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 20px; scrollbar-width: none; } .leaves button { flex: 0 0 148px; height: 218px; scroll-snap-align: start; } .leaves button:first-child { flex-basis: 218px; } .rounds button { flex: 0 0 112px; min-width: 0; scroll-snap-align: start; } .rounds img { width: 92px; } .rounds { padding-bottom: 14px; }
-  .part { margin: 26px 0 18px; }
+  .part { margin: 26px 0 18px; } .first-pick .leaves button { height: 236px; } .first-pick .banner { padding-top: 112px; }
 }
 @media (prefers-reduced-motion: reduce) { .banner-photo img { animation: none; } .leaves button, .leaves img, .rounds img, .banner { transition: none; } }
 .finder .kinds { margin: 0 0 34px; }

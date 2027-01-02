@@ -34,7 +34,6 @@ const makeIt = (t: Template) => `/create?template=${t.id}${t.for ? `&for=${t.for
 const BRIGHTER: Record<string, string> = { losar: "himalaya" };
 const photoOf = (x: Festival): Shot => (BRIGHTER[x.id] ? shotOf(BRIGHTER[x.id]) : album(bestOf(x)[0].card).hero);
 const at = (s: Shot) => ({ objectPosition: `${s.fx * 100}% ${s.fy * 100}%` });
-const PETALS = shotOf("marigolds");
 function away(x: Festival, now: string) {
   const n = Math.round((+new Date(2027, +x.on!.slice(0, 2) - 1, +x.on!.slice(3)) - +new Date(now)) / 864e5);
   return n < 1 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`;
@@ -50,6 +49,8 @@ function Backdrop({ shot }: { shot: Shot }) {
 type Props = {
   /** The page's heading, set over a photograph together with the search. */
   head?: ReactNode;
+  /** The photograph behind that heading until a day is looked at. */
+  behind?: string;
   find: Find; onFind: (f: Find) => void;
   /** Choose a design here. Without it, choosing one leads to the page where cards are made. */
   onUse?: (t: Template) => void;
@@ -59,7 +60,7 @@ type Props = {
 };
 
 /** Search for a day by any of its names, and the designs for it. */
-export default function Finder({ head, find, onFind, onUse, limit, year }: Props) {
+export default function Finder({ head, behind = "marigolds", find, onFind, onUse, limit, year }: Props) {
   const { q, group, shown } = find;
   const box = useRef<HTMLDivElement>(null);
   const typed = useDeferredValue(q);
@@ -128,7 +129,7 @@ export default function Finder({ head, find, onFind, onUse, limit, year }: Props
   );
   return (
     <div className="finder" data-head={head ? (found ? (day ? "day" : "found") : "open") : undefined}>
-      {head ? <section className="banner"><Backdrop shot={day ? photoOf(day) : peek ? photoOf(peek) : PETALS} /><div className="wrap">{head}{seek}</div></section> : seek}
+      {head ? <section className="banner"><Backdrop shot={day ? photoOf(day) : peek ? photoOf(peek) : shotOf(behind)} /><div className="wrap">{head}{seek}</div></section> : seek}
       <div className={head ? "wrap" : undefined}>
       <p className="sr" role="status">{found ? (total ? `${total} designs for ${typed}` : `Nothing found for ${typed}`) : ""}</p>
 
