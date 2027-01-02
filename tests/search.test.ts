@@ -91,6 +91,20 @@ describe("search", () => {
   it("finds something from two or three letters", () => {
     for (const [q, name] of [["di", "Diwali"], ["rak", "Raksha Bandhan"], ["nav", "Navratri"], ["gan", "Ganesh Chaturthi"]]) expect(search(q).hits.slice(0, 8).map((h) => h.day?.name), q).toContain(name);
   });
+  it("reads names typed in Indian scripts", () => {
+    const names = `पोंगल=Pongal|ओणम=Onam|विशु=Vishu|उगादी=Ugadi|बिहू=Bihu|बैसाखी=Baisakhi|लोहड़ी=Lohri|मकर संक्रांति=Makar Sankranti|गणेश चतुर्थी=Ganesh Chaturthi|
+कृष्ण जन्माष्टमी=Janmashtami|रक्षाबंधन=Raksha Bandhan|भाई दूज=Bhai Dooj|करवा चौथ=Karwa Chauth|धनतेरस=Dhanteras|छठ पूजा=Chhath Puja|
+नवरात्रि=Navratri|दुर्गा पूजा=Durga Puja|दशहरा=Dussehra|होली=Holi|क्रिसमस=Christmas|ईस्टर=Easter|नया साल=New Year|शादी=Wedding|
+शादी का निमंत्रण=Wedding|निकाह=Nikah|हल्दी=Haldi|मेहंदी=Mehendi|संगीत=Sangeet|सगाई=Engagement|गृह प्रवेश=Housewarming|नामकरण=Naming ceremony|
+मुंडन=Mundan|जन्मदिन=Birthday|सत्यनारायण कथा=Satyanarayan Katha|गोद भराई=Godh bharai|गुरु पूर्णिमा=Guru Purnima|तीज=Teej|
+महाशिवरात्रि=Maha Shivratri|गुरु नानक जयंती=Gurpurab|मुहर्रम=Muharram|बकरीद=Eid al-Adha|स्वतंत्रता दिवस=Independence Day|मातृ दिवस=Mother's Day|
+हनुमान जयंती=Hanuman Jayanti|राम नवमी=Ram Navami|जगन्नाथ रथ यात्रा=Rath Yatra|अन्नप्राशन=Annaprashan|गुड़ी पाडवा=Gudi Padwa|
+बुद्ध पूर्णिमा=Buddha Purnima|अक्षय तृतीया=Akshaya Tritiya|நவராத்திரி=Navratri|தீபாவளி=Diwali|ஓணம்=Onam|திருமணம்=Wedding|హోలీ=Holi|ఉగాది=Ugadi|
+వినాయక చవితి=Ganesh Chaturthi|బతుకమ్మ=Bathukamma|ದೀಪಾವಳಿ=Diwali|ಯುಗಾದಿ=Ugadi|ದಸರಾ=Dussehra|വിഷു=Vishu|ഓണം=Onam|ദീപാവലി=Diwali|হোলি=Holi|
+দুর্গা পূজা=Durga Puja|দীপাবলি=Diwali|পয়লা বৈশাখ=Poila Boishakh|বিহু=Bihu|નવરાત્રી=Navratri|દિવાળી=Diwali|ઉત્તરાયણ=Makar Sankranti|
+ਵਿਸਾਖੀ=Baisakhi|ਲੋਹੜੀ=Lohri|ਦੀਵਾਲੀ=Diwali|ଦୁର୍ଗା ପୂଜା=Durga Puja|ରଥ ଯାତ୍ରା=Rath Yatra|ନୂଆଖାଇ=Nuakhai`;
+    for (const [typed, day] of names.split("|").map((x) => x.trim().split("="))) expect(first(typed), typed).toBe(day);
+  });
   it("reads places and months", () => {
     const names = (q: string) => search(q).hits.map((h) => h.day?.name);
     expect(names("kerala")).toEqual(expect.arrayContaining(["Onam", "Vishu", "Temple festival"]));

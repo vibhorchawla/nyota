@@ -25,8 +25,47 @@ const sound = (s: string): string => {
 const heard = (s: string) =>
   s.replace(/(.)\1+/g, (m, c: string) => ("aeo".includes(c) ? m : c)).replace(/[aeiouy]*h\b/g, (m) => (m.length > 1 ? "a" : "")).replace(/ee|ea|y/g, "i").replace(/oo|ou/g, "u").replace(/aa/g, "a").replace(/w/g, "v").replace(/ph/g, "f").replace(/q|ck|c(?=[aou])/g, "k").replace(/z/g, "j").replace(/([bcdgjkpst])h/g, "$1").replace(/(.)\1+/g, "$1").replace(/a\b/g, "");
 
+/**
+ * Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and Malayalam lay their
+ * letters out in the same order, 128 apart, so one table reads them all. Vowels that stand alone
+ * sit at 05-14, consonants at 15-39, vowel signs at 3E-4C.
+ */
+const VOWELS = "a a i i u u ri li e e e ai o o o au".split(" ");
+const LETTERS = "k kh g gh ng ch chh j jh ny t th d dh n t th d dh n n p ph b bh m y r r l l l v sh sh s h".split(" ");
+const SIGNS = "a i i u u ri ri e e e ai o o o au".split(" ");
+/** What a word in an Indian script sounds like in English letters: पोंगल and பொங்கல் are both "pongal", near enough. */
+function roman(s: string): string {
+  return s.replace(/[\u0900-\u0d7f]+/g, (word) => {
+    let out = "";
+    let north = true;
+    const cs = [...word];
+    cs.forEach((c, i) => {
+      const code = c.charCodeAt(0) - 0x900;
+      const at = code & 127;
+      const next = i + 1 < cs.length ? cs[i + 1].charCodeAt(0) & 127 : -1;
+      if (code > 0x1ff) north = false;
+      if (at >= 0x05 && at <= 0x14) out += VOWELS[at - 5];
+      else if (at >= 0x15 && at <= 0x39) {
+        const after = next === 0x3c ? (i + 2 < cs.length ? cs[i + 2].charCodeAt(0) & 127 : -1) : next;
+        // a dot below turns d into the r of Lohri; a consonant with nothing after it carries a short a
+        out += (at === 0x21 && next === 0x3c ? "r" : LETTERS[at - 0x15]) + ((after >= 0x3e && after <= 0x4d) ? "" : "ə");
+      } else if (at >= 0x3e && at <= 0x4c) out += SIGNS[at - 0x3e];
+      else if (at === 0x01 || at === 0x02 || at === 0x70) out += next >= 0x2a && next <= 0x2e ? "m" : "n";
+      else if (at >= 0x66 && at <= 0x6f) out += at - 0x66;
+      else if (code >= 0x47a) out += "nnrllk"[at - 0x7a];
+    });
+    // Hindi and its neighbours leave out the short a at the end of a word, and between spoken vowels: karava is karva
+    if (north) for (out = out.replace(/ə$/, ""); ; ) {
+      const less = out.replace(/([aeiouə][^aeiouə]h?)ə([^aeiouə]h?[aeiou])/, "$1$2");
+      if (less === out) break;
+      out = less;
+    }
+    return out.replace(/ə/g, "a");
+  });
+}
+
 /** Words people add that say nothing about the day. */
-const FILLER = new Set("a an the of for to in on at my our your his her their with and or card cards ecard ecards e invitation invitations invite invites inviting template templates design designs video greeting greetings wish wishes happy festival festivals celebration function ceremony event special day make create send ka ki ke liye free online best new please want need i indian india".split(" "));
+const FILLER = new Set("a an the of for to in on at my our your his her their with and or card cards ecard ecards e invitation invitations invite invites inviting template templates design designs video greeting greetings wish wishes happy festival festivals celebration function ceremony event special day make create send ka ki ke liye nimantran amantran patra shubh shubhkamna shubhkamnae shubhkamnaen badhai parv tyohar utsav free online best new please want need i indian india".split(" "));
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 /** Typing slips between two words, counted up to `most`. A pair of swapped letters is one slip. */
@@ -120,7 +159,14 @@ function daysFor(words: string[]): { day: Festival; score: number }[] {
  * Cards for a search, the best first. `lead` means the first is plainly the day they meant.
  * `close` is set when nothing matched as typed and these are the nearest.
  */
-export function search(q: string): { hits: Hit[]; close: boolean; lead: boolean } {
+export function search(q: string): Found {
+  const typed = look(q);
+  if (!typed.close) return typed;
+  const heard = roman(q.normalize("NFC"));
+  return heard === q ? typed : look(heard);
+}
+type Found = { hits: Hit[]; close: boolean; lead: boolean };
+function look(q: string): Found {
   const all = plain(q).split(" ").filter(Boolean);
   if (!all.length) return { hits: [], close: false, lead: false };
   const kept = all.filter((w) => !FILLER.has(w));
