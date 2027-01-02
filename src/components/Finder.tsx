@@ -1,9 +1,11 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- these are already small, ready-sized files */
 import Link from "next/link";
-import { Fragment, useDeferredValue, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MAKE } from "@/lib/account";
 import { MOMENTS } from "@/lib/card";
 import { bestOf, comingUp, designsOf, FESTIVALS_INDEX, festivalById, longDate, shortDate, type Festival } from "@/lib/festivals";
+import { album, shotOf, type Shot } from "@/lib/photos";
 import { search, type Hit } from "@/lib/search";
 import { GROUPS, TEMPLATES, type Group, type Template } from "@/lib/templates";
 import { WAYS } from "@/lib/ways";
@@ -28,7 +30,26 @@ const useToday = () => useSyncExternalStore(() => () => {}, today, () => "");
 type Item = { t: Template; x?: Festival; name: string; line: string };
 const makeIt = (t: Template) => `/create?template=${t.id}${t.for ? `&for=${t.for}` : ""}`;
 
+/** The photograph a day's own card opens on, or a brighter one where that is a night sky. */
+const BRIGHTER: Record<string, string> = { losar: "himalaya" };
+const photoOf = (x: Festival): Shot => (BRIGHTER[x.id] ? shotOf(BRIGHTER[x.id]) : album(bestOf(x)[0].card).hero);
+const at = (s: Shot) => ({ objectPosition: `${s.fx * 100}% ${s.fy * 100}%` });
+const PETALS = shotOf("marigolds");
+function away(x: Festival, now: string) {
+  const n = Math.round((+new Date(2027, +x.on!.slice(0, 2) - 1, +x.on!.slice(3)) - +new Date(now)) / 864e5);
+  return n < 1 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`;
+}
+
+/** The photograph behind the search. A new one fades in over the last. */
+function Backdrop({ shot }: { shot: Shot }) {
+  const [pair, setPair] = useState<{ n: number; now: Shot; was?: Shot }>({ n: 1, now: shot });
+  if (pair.now.key !== shot.key) setPair({ n: pair.n + 1, now: shot, was: pair.now });
+  return <div className="banner-photo" aria-hidden="true">{[pair.was, pair.now].map((s, i) => s && <img key={pair.n - 1 + i} src={s.src} alt="" style={at(s)} />)}</div>;
+}
+
 type Props = {
+  /** The page's heading, set over a photograph together with the search. */
+  head?: ReactNode;
   find: Find; onFind: (f: Find) => void;
   /** Choose a design here. Without it, choosing one leads to the page where cards are made. */
   onUse?: (t: Template) => void;
@@ -38,14 +59,20 @@ type Props = {
 };
 
 /** Search for a day by any of its names, and the designs for it. */
-export default function Finder({ find, onFind, onUse, limit, year }: Props) {
+export default function Finder({ head, find, onFind, onUse, limit, year }: Props) {
   const { q, group, shown } = find;
   const box = useRef<HTMLDivElement>(null);
   const typed = useDeferredValue(q);
   const now = useToday();
   const [seen, setSeen] = useState<{ list: Template[]; at: number } | null>(null);
-  const soon = useMemo(() => (now ? comingUp(new Date(now), 9) : []), [now]);
+  const soon = useMemo(() => (now ? comingUp(new Date(now), 7) : []), [now]);
   const [all, setAll] = useState(false);
+  // the day being pointed at shows behind the search, once someone stays on it
+  const [peek, setPeek] = useState<Festival | null>(null);
+  const wait = useRef(0);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const point = (x: Festival | null) => { clearTimeout(wait.current); wait.current = window.setTimeout(() => setPeek(x), x ? 140 : 400); };
+  const pointed = (x: Festival) => (head ? { onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === "mouse") point(x); }, onPointerLeave: () => point(null) } : {});
   const found = useMemo(() => {
     if (!typed.trim()) return null;
     const { hits, close, lead } = search(typed);
@@ -59,6 +86,8 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
   }, [typed]);
 
   const look = (q: string) => {
+    clearTimeout(wait.current);
+    setPeek(null);
     onFind({ ...find, q, shown: PAGE });
     // picked from lower down, the answer is up by the box
     if ((box.current?.getBoundingClientRect().top ?? 0) < 0) box.current?.scrollIntoView({ block: "start" });
@@ -84,12 +113,11 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
     </ul>
   );
   const more = (n: number) => n > shown && <p className="more-row"><button className="btn line" onClick={() => onFind({ ...find, shown: shown + PAGE })}>Show more</button></p>;
-  const asked = <div className="chips asked" role="group" aria-label="Often searched">{ASKED.map((x) => <button key={x.id} onClick={() => look(x.name)}>{x.name}</button>)}</div>;
+  const asked = <div className="rounds" role="group" aria-label="Family and work occasions">{ASKED.map((x) => { const s = photoOf(x); return <button key={x.id} onClick={() => look(x.name)} {...pointed(x)}><img src={s.small} alt="" loading="lazy" style={at(s)} /><span>{x.name}</span></button>; })}</div>;
   const day = found?.day;
   const total = found ? found.main.length + found.more.length : 0;
 
-  return (
-    <div className="finder">
+  const seek = (
       <div ref={box} className="seek">
         <form role="search" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
@@ -97,16 +125,26 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
           {q && <button type="button" aria-label="Clear the search" onClick={() => look("")}>×</button>}
         </form>
       </div>
+  );
+  return (
+    <div className="finder" data-head={head ? (found ? (day ? "day" : "found") : "open") : undefined}>
+      {head ? <section className="banner"><Backdrop shot={day ? photoOf(day) : peek ? photoOf(peek) : PETALS} /><div className="wrap">{head}{seek}</div></section> : seek}
+      <div className={head ? "wrap" : undefined}>
       <p className="sr" role="status">{found ? (total ? `${total} designs for ${typed}` : `Nothing found for ${typed}`) : ""}</p>
 
       {!found && (
         <>
           {soon.length > 0 && (
             <div className="leaves" role="group" aria-label="Coming up">
-              {soon.map((x) => <button key={x.id} onClick={() => look(x.name)}><i aria-hidden="true"><b>{MONTHS[+x.on!.slice(0, 2) - 1].slice(0, 3)}</b>{+x.on!.slice(3)}</i><span>{x.name}</span><span className="sr">, {shortDate(x.on!)}</span></button>)}
+              {soon.map((x) => {
+                const s = photoOf(x);
+                return <button key={x.id} onClick={() => look(x.name)} {...pointed(x)}><img src={s.small} srcSet={`${s.small} 480w, ${s.src} 1600w`} sizes="(max-width: 760px) 240px, 300px" alt="" style={at(s)} /><i aria-hidden="true"><b>{MONTHS[+x.on!.slice(0, 2) - 1].slice(0, 3)}</b>{+x.on!.slice(3)}</i><span><b>{x.name}</b><small>{away(x, now)}</small></span><span className="sr">, {shortDate(x.on!)}</span></button>;
+              })}
             </div>
           )}
+          <h2 className="part">For any day of the year</h2>
           {asked}
+          <h2 className="part" id="designs">{group === "All" ? "Every design" : group}</h2>
           <div className="chips kinds" role="group" aria-label="Kind of card">
             {(["All", ...GROUPS] as const).map((g) => <button key={g} aria-pressed={g === group} onClick={() => onFind({ q: "", group: g, shown: PAGE })}>{g}</button>)}
           </div>
@@ -141,6 +179,7 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
           <div>{YEAR.map((m) => <section key={m.name}><h3>{m.name}</h3><ul>{m.days.map((x) => <li key={x.id}><button onClick={() => look(x.name)}><i>{+x.on!.slice(3)}</i>{x.name}</button></li>)}</ul></section>)}</div>
         </details>
       )}
+      </div>
       {seen && <See {...seen} onMove={(at) => setSeen({ ...seen, at })} onClose={() => setSeen(null)} onUse={onUse ?? ((t) => dispatchEvent(new CustomEvent(MAKE, { detail: makeIt(t) })))} />}
     </div>
   );

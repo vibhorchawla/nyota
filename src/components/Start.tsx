@@ -216,15 +216,14 @@ export default function Start() {
             </li>
           ))}
         </ol>
-        {draft && at < 2 ? <Link className="resume" href="/studio">Continue my last card</Link> : <i />}
+        {draft && at < 2 ? <Link className="btn line small resume" href="/studio">Continue my last card</Link> : <i />}
       </header>
-      <main>
+      <main data-step={step}>
         {step === "template" && (
-          <>
+          <Finder find={find} onFind={setFind} onUse={use} year head={<>
             <h1 ref={top} tabIndex={-1}>What are you <em>celebrating?</em></h1>
             <p className="lead">Search your festival or programme, see how a card opens, then make it yours.</p>
-            <Finder find={find} onFind={setFind} onUse={use} year />
-          </>
+          </>} />
         )}
         {step === "details" && template && (
           <>
