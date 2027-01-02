@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { lightCard, MAX_PHOTOS, TEXT_LIMITS, type Card, type PlaceShot } from "@/lib/card";
+import { restoreCard, lightCard, MAX_PHOTOS, TEXT_LIMITS, type Card, type PlaceShot } from "@/lib/card";
 import { revise } from "@/lib/composer";
 import { fill, nameFor, type Facts } from "@/lib/fill";
 import { shrinkImage } from "@/lib/media";
@@ -9,7 +9,7 @@ import { loadDraft, saveDraft, savePreview } from "@/lib/mine";
 import type { Player } from "@/lib/player";
 import { TUNE_NAMES } from "@/lib/sounds";
 import { dressed, festivalById } from "@/lib/festivals";
-import { templateById, type Template } from "@/lib/templates";
+import { TEMPLATES, templateById, type Template } from "@/lib/templates";
 import { WAYS } from "@/lib/ways";
 import Finder, { FIRST } from "./Finder";
 import Logo from "./Logo";
@@ -76,10 +76,10 @@ export default function Start() {
         history.replaceState(null, "", "/create");
         void takeBack().then((a) => {
           if (!a) return;
-          setCard(a.card);
-          const was = templateById(a.template ?? null);
+          const was = templateById(a.template);
+          setCard(restoreCard(a.card, (was ?? TEMPLATES[0]).card));
           if (!was || !a.facts) return setStep("studio");
-          setTemplate(dressed(was, festivalById(a.day ?? null)));
+          setTemplate(dressed(was, festivalById(a.day)));
           setFacts(a.facts);
           from.current = a.facts;
           setPhotos(a.photos ?? []);
