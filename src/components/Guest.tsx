@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import type { Card, Opener } from "@/lib/card";
+import type { Card, Design, Opener } from "@/lib/card";
+import { timelineOf } from "@/lib/engine/film";
 import { calendarFile, fileName, mapsUrl, placeOf, save, startOf } from "@/lib/invite";
 import { loadSound } from "@/lib/audio/soundtrack";
 import { setMuted, useMuted } from "@/lib/mute";
@@ -12,6 +13,7 @@ import DateReveal from "./DateReveal";
 import Flight, { MomentScene } from "./Flight";
 import NoteReveal from "./NoteReveal";
 import Shows from "./Shows";
+import SongSleeve from "./SongSleeve";
 import { groundOf, LOOKS } from "@/lib/engine/designs";
 import { Countdown, Inlay, lookOf, Photo, Prints, Scene } from "./Story";
 
@@ -20,6 +22,11 @@ const HOW: Record<Opener, string> = {
   scroll: "Break the seal to unroll it", mist: "Wipe the window", sparkler: "Touch the sparkler", powder: "Throw the colour", balloons: "Let the balloons go", shutter: "Tap to open the lens", ripple: "Touch the water", clouds: "Part the clouds", spotlight: "Bring up the lights",
   kite: "Let go of the string", rakhi: "Untie the rakhi", pot: "Break the pot", flag: "Pull the cord", pookalam: "Touch the flowers", garland: "Draw the marigolds aside", twirl: "Start the garba", embers: "Light the bonfire", bananaleaf: "Open the leaf", sunrise: "Lift the sun", sieve: "Look for the moon", palmleaf: "Untie the book", drum: "Beat the drum", panes: "Let the light in", duster: "Wipe the board", aarti: "Circle the lamps", bell: "Ring the bell", bangles: "Slide the bangles apart", coins: "Tip out the gold", eyes: "Open your eyes", tiles: "Turn the tiles", wheel: "Pull the rope",
 };
+
+/** Designs that letter the names in the lower half, so a song belongs in the top corner. */
+const LOW: ReadonlySet<Design> = new Set<Design>(["marble", "window", "petals", "press", "print", "sand", "still", "frost", "court", "stitch", "balloons", "papercut", "tiles", "zari", "leaf"]);
+/** Designs that letter from the left on a wide screen, so there it belongs on the right. */
+const LEFT: ReadonlySet<Design> = new Set<Design>(["papercut", "magazine", "powder", "mask", "rangoli"]);
 
 const ORDER = { note: ["note", "date", "shows"], date: ["date", "note", "shows"], shows: ["shows", "date", "note"] } as const;
 
@@ -32,6 +39,12 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
   const muted = useMuted();
   const musical = card.music !== "none" || !!card.song || !!card.voice;
   const sound = musical && !muted;
+  // a film song's main line leads the opening: the card waits for it, and takes its time from it
+  const [song, setSong] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [over, setOver] = useState(false);
+  const singing = !!card.tube && !muted && !over;
+  const lead = useMemo(() => { const tl = timelineOf(card); return tl.scenes[1].start - tl.hold; }, [card]);
   const [dated, setDated] = useState(false);
   const [name, setName] = useState(to);
   const [coming, setComing] = useState<"yes" | "no" | "maybe" | "">("");
@@ -56,6 +69,8 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
     io.observe(front.current!);
     return () => io.disconnect();
   }, []);
+
+  useEffect(() => { if (asked && !singing && !opened) player.current?.open(); }, [asked, singing, opened]);
 
   const reply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,13 +121,18 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
   const where = <><h2>{t.venue || "The venue"}</h2>{t.address && <p>{t.address}</p>}<a className="plain" href={mapsUrl(card)} target="_blank" rel="noreferrer">Get directions</a></>;
   return (
     <main className="guest" style={lookOf(card)} data-ground={ground?.kind} data-tone={ground ? (ground.dark ? "dark" : "light") : undefined}>
-      <section className="front" ref={front}>
-        <Stage ref={player} card={card} width="fill" front gate sound={sound} onState={setSt}
+      <section className="front" ref={front} data-singing={(singing && asked && !LOW.has(card.design)) || undefined}>
+        <Stage ref={player} card={card} width="fill" front gate sound={sound && !song} onState={setSt}
           label={`${card.occasion} card: ${[t.title, t.subtitle, t.message, t.date, t.time, place].filter(Boolean).join(". ")}`} />
-        {!opened && <button className="tap" disabled={!st?.ready} onClick={() => player.current?.open()}><span>{to && <small>For {to}</small>}{st?.ready ? HOW[card.opener] : "Getting your card ready"}</span></button>}
+        {!opened && <button className="tap" disabled={!st?.ready || asked} onClick={() => {
+          if (!singing) return player.current?.open();
+          player.current?.unlock();
+          setAsked(true);
+        }}><span>{to && !asked && <small>For {to}</small>}{asked ? "Starting your song" : st?.ready ? HOW[card.opener] : "Getting your card ready"}</span></button>}
         {st?.ended && <a className="cue" href="#story" onClick={inside ? (e) => { e.preventDefault(); document.getElementById("story")!.scrollIntoView(); } : undefined}>Scroll to read on<i /></a>}
       </section>
-      {musical && <button className="hush" aria-pressed={!muted} aria-label={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted(!muted)}>
+      {singing && primed && <SongSleeve tube={card.tube!} high={LOW.has(card.design)} right={LEFT.has(card.design)} lead={lead} go={asked || opened} onPlay={setSong} onGone={() => setOver(true)} onStart={(at) => player.current?.open(at)} />}
+      {(musical || card.tube) && <button className="hush" aria-pressed={!muted} aria-label={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted(!muted)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor" />{!muted ? <path d="M15 9a4 4 0 0 1 0 6M17.500 6.500a8 8 0 0 1 0 11" /> : <path d="m15.500 9.500 5 5m0-5-5 5" />}</svg>
       </button>}
       {sample?.label && (sample.href ? <Link className="use" href={sample.href}>{sample.label}</Link> : <button className="use" onClick={sample.onClick}>{sample.label}</button>)}

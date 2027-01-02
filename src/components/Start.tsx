@@ -118,9 +118,10 @@ export default function Start() {
     }
     // a song picked by hand stays, unless the words were about the music
     const music = /music|song|tune|sound/i.test(say) ? next.music : sound.music ?? next.music;
-    if (sound.music) setSound((s) => ({ ...s, music }));
+    const tube = /music|song|tune|sound/i.test(say) && next.music !== card.music ? undefined : card.tube;
+    if (sound.music || card.tube) setSound((s) => ({ ...s, music, tube }));
     setPast((p) => [...p, card]);
-    setCard({ ...next, photos: card.photos, place: card.place, song: card.song, songAt: card.songAt, songName: card.songName, music });
+    setCard({ ...next, photos: card.photos, place: card.place, song: card.song, songAt: card.songAt, songName: card.songName, music, tube });
     setNote(word);
     setAsk("");
     setBusy("");
@@ -146,7 +147,7 @@ export default function Start() {
   };
   const at = STEPS.findIndex(([s]) => s === step);
   const dressedUp = card ? { ...card, ...sound } : template && { ...template.card, ...sound };
-  const playing = !dressedUp ? "" : dressedUp.song ? dressedUp.songName || "Your own song" : TUNE_NAMES[dressedUp.music];
+  const playing = !dressedUp ? "" : dressedUp.song ? dressedUp.songName || "Your own song" : dressedUp.tube ? dressedUp.tube.title : TUNE_NAMES[dressedUp.music];
   const mine = step === "song" && card ? card : template?.card;
   const shown = template && mine && (
     <div className="chosen">

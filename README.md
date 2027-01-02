@@ -34,7 +34,7 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 - **A different path through every card**: 7 ways to reach the note, 9 to find the date, 5 to lay out functions or photos, in 3 orders. Each template has its own combination, and each prompt gets a fresh draw from what suits the occasion (`src/lib/journey.ts`). Memorials only get quiet ones.
 - **173 library photographs in 13 scenes**, drawn afresh for each new card and then fixed by its `seed`, so a sent card always looks the same. A card's own photos come first. Gaps are filled by meaning: the venue's picture from its name, the note's from its words, each function's from what it is, and nothing from another faith (`src/lib/photos.ts`). The library can be searched, and every picture can be swapped.
 - **49 tunes of our own**, one for each kind of day (shehnai, garba, kuthu, dhak, qawwali, lofi and more), which start when a guest opens the card, and 7 lettering sets.
-- **A song on every card:** our tune for the day, or a song the maker adds from their own files. We find its main line, and it lands as the names appear. `src/lib/sounds.ts` also names popular songs for each day, as suggestions only.
+- **A song on every card:** our tune for the day, a suggested Bollywood or Punjabi song, or a song the maker adds from their own files. Its main line lands as the names appear. Suggested songs (`src/lib/sounds.ts`) play in YouTube's own player from the label's audio upload, which shows a still album cover, and only when the maker picks one. They aren't in the MP4, which keeps our tune.
 - **Studio**: chat-style changes, hand editing, up to six photos, a picture for each function, Surprise me, Shuffle library photos, your own song, recorded voice, undo, three sizes.
 - **MP4 export** at 1080 px and 30 fps, encoded on the visitor's device with WebCodecs.
 - **Guest page**: tap to open, then the card's own reveals by touch (each also has a plain button), countdown, map, calendar file, RSVP, personalised links (`?to=The Sharma family`), link preview image. `/demo/<template>` shows any template this way.
@@ -66,7 +66,7 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 | Path | Role |
 | --- | --- |
 | `src/lib/engine/` | The film. `draw(ctx, t)` depends only on time, so preview, guest page and MP4 match |
-| `src/lib/sounds.ts` | Which tune each template and occasion plays, and which songs to suggest |
+| `src/lib/sounds.ts` | Which tune each template and occasion plays, and which film songs to suggest |
 | `src/lib/audio/` | Plays a tune under a card, and mixes it into the MP4 |
 | `scripts/music/` | The instruments and the scores. `npm run music` (or `npm run music -- raag holi`) records them into `public/music`; it needs Microsoft Edge on Windows |
 | `src/lib/composer.ts` | Built-in designer |

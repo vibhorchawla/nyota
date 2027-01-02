@@ -63,7 +63,7 @@ function keepMedia(made: Card, was: Card, asked: string): Card {
     return { ...e, ...(old?.photo && { photo: old.photo }) };
   });
   const cover = was.backdrop && !isPhoto(was.backdrop) ? was.backdrop : made.backdrop ?? (same ? was.backdrop : undefined);
-  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, ...(drop("songs?") ? { song: undefined, songAt: undefined, songName: undefined } : { song: was.song, songAt: was.songAt, songName: was.songName }), backdrop: cover };
+  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, tube: drop("songs?") ? undefined : was.tube, ...(drop("songs?") ? { song: undefined, songAt: undefined, songName: undefined } : { song: was.song, songAt: was.songAt, songName: was.songName }), backdrop: cover };
 }
 /** Show our own wording for network failures and the server's wording for everything else. */
 const explain = (e: unknown, or: string) => (e instanceof Error && e.message && !/fetch|JSON|network/i.test(e.message) ? e.message : or);

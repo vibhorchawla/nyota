@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { beatOf, tuneOf } from "@/lib/audio/music";
-import { MUSIC, type Music } from "@/lib/card";
+import { MUSIC, restoreCard, type Music } from "@/lib/card";
 import { timelineOf } from "@/lib/engine/film";
 import { designsOf, FESTIVALS_INDEX, soundsFor } from "@/lib/festivals";
 import { isSolemn } from "@/lib/photos";
-import { SONGS, TUNE_NAMES } from "@/lib/sounds";
+import { PUNJABI, SONGS, TUNE_NAMES } from "@/lib/sounds";
 import { TEMPLATES } from "@/lib/templates";
 
 const keys = Object.keys(MUSIC) as Music[];
@@ -68,5 +68,28 @@ describe("what each card sounds like", () => {
   it("has no song twice", () => {
     const ids = Object.values(SONGS).map((s) => `${s.title} ${s.from}`);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("film songs", () => {
+  it("offers only songs that exist, each from one upload", () => {
+    for (const x of FESTIVALS_INDEX) for (const { card } of designsOf(x)) for (const s of soundsFor(card)!.songs) expect(s, `${x.id} on ${card.template}`).toMatchObject({ id: expect.stringMatching(/^[\w-]{11}$/), title: expect.any(String) });
+    for (const k of PUNJABI) expect(SONGS).toHaveProperty(k);
+  });
+  it("puts Punjabi songs on Punjabi days", () => {
+    const punjabi = new Set([...PUNJABI].map((k) => SONGS[k as keyof typeof SONGS].title));
+    for (const id of ["lohri-night", "anand-karaj", "baisakhi-mela", "roka", "sangeet"]) expect(songs(by(id)).filter((s) => punjabi.has(s)).length, id).toBeGreaterThan(1);
+  });
+  it("comes only when someone picks it", () => {
+    for (const t of TEMPLATES) expect(t.card.tube, t.id).toBeUndefined();
+    const base = by("rang-mahal"), picked = { ...SONGS.gallan, opens: true };
+    expect(restoreCard({ ...base, tube: picked }, base).tube).toEqual(picked);
+    // cards once carried a song nobody had chosen
+    expect(restoreCard({ ...base, tube: SONGS.gallan }, base).tube).toBeUndefined();
+    for (const id of ["../../evil", "javascript:1", "BddP6PYo2gs?x", 5, null]) expect(restoreCard({ ...base, tube: { id, opens: true } }, base).tube).toBeUndefined();
+  });
+  it("gives way to the maker's own recording", () => {
+    const base = by("rang-mahal"), song = "data:audio/mp4;base64,AAAA";
+    expect(restoreCard({ ...base, song, tube: { ...SONGS.gallan, opens: true } }, base)).toMatchObject({ song, tube: undefined });
   });
 });

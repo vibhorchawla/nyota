@@ -76,7 +76,8 @@ export default function SendPanel({ card, owner, onOwner, onBusy }: { card: Card
       </section>
       <section>
         <h3>Or as a video</h3>
-        <p>An MP4{card.music === "none" && !card.song && !card.voice ? "" : " with its music"}, for WhatsApp Status and Reels.</p>
+        <p>An MP4{card.music === "none" && !card.song && !card.voice ? "" : " with its music"}{card.tube && !card.song && " (our tune)"}, for WhatsApp Status and Reels.</p>
+        {card.tube && !card.song && <p className="note">{card.tube.title} plays only in the link. For the video, add it from the music in WhatsApp Status or Instagram when you post.</p>}
         {progress === null ? <button type="button" className="btn line small" onClick={video}>Download the video</button>
           : <div className="making"><progress value={progress} aria-label="Making the video" /><span>{Math.round(progress * 100)}%</span><button type="button" className="btn line small" onClick={() => stop.current?.abort()}>Cancel</button></div>}
         {made && <p className="done" role="status">{made}</p>}
