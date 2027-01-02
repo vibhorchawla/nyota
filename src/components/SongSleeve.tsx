@@ -32,8 +32,8 @@ export default function SongSleeve({ tube, high = false, right = false, auto = f
   const frame = useRef<HTMLIFrameElement>(null);
   const at = tube.at ?? 0, start = Math.max(0, at - lead);
   const [src] = useState(() => tubeSrc(tube.id, start, auto));
-  const calls = useRef({ onStart, onPlay, onGone });
-  useEffect(() => { calls.current = { onStart, onPlay, onGone }; });
+  const calls = useRef({ go, onStart, onPlay, onGone });
+  useEffect(() => { calls.current = { go, onStart, onPlay, onGone }; });
   const begun = useRef(false);
   const sung = useRef(false);
 
@@ -41,7 +41,8 @@ export default function SongSleeve({ tube, high = false, right = false, auto = f
     let was = false, state = -1, time = -1, timer: ReturnType<typeof setTimeout> | undefined, stuck: ReturnType<typeof setTimeout> | undefined;
     const end = () => {
       tell(frame.current, "pauseVideo");
-      if (!begun.current) { begun.current = true; calls.current.onStart(0); }
+      // a song that fails before the tap just leaves: the card still waits for its guest
+      if (!begun.current && calls.current.go) { begun.current = true; calls.current.onStart(0); }
       calls.current.onGone();
     };
     const hear = (e: MessageEvent) => {
