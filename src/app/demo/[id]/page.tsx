@@ -2,17 +2,23 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Draft from "@/components/Draft";
 import Guest from "@/components/Guest";
+import { dressed, festivalById } from "@/lib/festivals";
 import { templateById } from "@/lib/templates";
 
-export async function generateMetadata({ params }: PageProps<"/demo/[id]">): Promise<Metadata> {
-  const { id } = await params;
-  return { title: templateById(id)?.name ?? "Preview", robots: { index: false } };
+/** `?for=onam` shows a design in the words of a day it wasn't made for. */
+async function asked({ params, searchParams }: PageProps<"/demo/[id]">) {
+  const [{ id }, { for: day }] = await Promise.all([params, searchParams]);
+  const t = templateById(id);
+  return t && dressed(t, festivalById(typeof day === "string" ? day : undefined));
+}
+
+export async function generateMetadata(props: PageProps<"/demo/[id]">): Promise<Metadata> {
+  return { title: (await asked(props))?.card.occasion ?? "Preview", robots: { index: false } };
 }
 /** A template, or the draft in this browser, exactly as a guest would meet it. */
-export default async function Demo({ params }: PageProps<"/demo/[id]">) {
-  const { id } = await params;
-  if (id === "draft") return <Draft />;
-  const t = templateById(id);
+export default async function Demo(props: PageProps<"/demo/[id]">) {
+  if ((await props.params).id === "draft") return <Draft />;
+  const t = await asked(props);
   if (!t) notFound();
-  return <Guest id={t.id} card={t.card} to="" sample={{ href: `/create?template=${t.id}`, label: "Use this design" }} />;
+  return <Guest id={t.id} card={t.card} to="" sample={{ href: `/create?template=${t.id}${t.for ? `&for=${t.for}` : ""}`, label: "Use this design" }} />;
 }

@@ -99,6 +99,97 @@ const star: [number, number][] = Array.from({ length: 40 }, (_, i) => { const a 
 const heart: [number, number][] = Array.from({ length: 56 }, (_, i) => { const a = (i / 56) * TAU + Math.PI / 2; return [-(16 * Math.sin(a - Math.PI / 2) ** 3) / 17, (13 * Math.cos(a - Math.PI / 2) - 5 * Math.cos(2 * a - Math.PI) - 2 * Math.cos(3 * a - 1.5 * Math.PI) - Math.cos(4 * a - TAU)) / 17 + 0.12]; });
 const arc = (r: number, from: number, to: number, n = 20, y = 0): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const a = from + ((to - from) * i) / n; return [Math.max(0, r * Math.cos(a)), y + r * Math.sin(a)]; });
 const Q = Math.PI / 2;
+/** A profile given by a few points, drawn as one smooth curve through them. */
+const curve = (pts: [number, number][], n = 5): [number, number][] => {
+  const out: [number, number][] = [];
+  for (let k = 0; k < pts.length - 1; k++) for (let s = 0; s < n; s++) {
+    const t = s / n;
+    const [a, b, c, d] = [pts[Math.max(0, k - 1)], pts[k], pts[k + 1], pts[Math.min(pts.length - 1, k + 2)]];
+    const at = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3);
+    out.push([Math.max(0, at(0)), at(1)]);
+  }
+  return [...out, pts[pts.length - 1]];
+};
+/** Flat-faced things: folded paper, paper stars. Each triangle keeps its own hard edge. */
+const facets = (tris: [number, number, number][][], uv: (p: [number, number, number]) => [number, number]): Shape => {
+  const v: number[] = [];
+  for (const [a, b, c] of tris) {
+    const [p, q] = [b, c].map((z) => z.map((n, k) => n - a[k]));
+    const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+    const l = Math.hypot(...n) || 1;
+    for (const z of [a, b, c]) v.push(...z, n[0] / l, n[1] / l, n[2] / l, ...uv(z));
+  }
+  return { v, i: tris.flatMap((_, k) => [k * 3, k * 3 + 1, k * 3 + 2]) };
+};
+/** Round things that carry a whole picture on their face: `high` is how far each point stands up, out from the middle. */
+const faced = (high: (r: number) => number, rings = 7, seg = 30): Shape => {
+  const v: number[] = [];
+  const i: number[] = [];
+  for (let k = 0; k <= rings; k++) for (let s = 0; s <= seg; s++) {
+    const r = (k / rings) ** 0.8;
+    const a = (s / seg) * TAU;
+    const slope = (high(Math.min(1, r + 0.01)) - high(Math.max(0, r - 0.01))) / 0.01;
+    const l = Math.hypot(slope, 1);
+    const [x, y] = [Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5];
+    v.push(x, y, high(r), (-slope / l) * Math.cos(a), (-slope / l) * Math.sin(a), 1 / l, 0.5 + x, 0.5 - y);
+    if (k && s < seg) { const p = k * (seg + 1) + s; i.push(p - seg - 1, p, p - seg, p - seg, p, p + 1); }
+  }
+  return { v, i };
+};
+/** Struck metal: two pictured faces and a rim. */
+const medal = (): Shape => {
+  const v: number[] = [];
+  const i: number[] = [];
+  const seg = 40;
+  const t = 0.032;
+  const rows: [number, number, number, number][] = [[0, t, 0, 1], [0.455, t, 0, 1], [0.475, t * 1.45, 0.3, 0.95], [0.495, t * 1.2, 0.8, 0.6], [0.5, 0, 1, 0], [0.495, -t * 1.2, 0.8, -0.6], [0.475, -t * 1.45, 0.3, -0.95], [0.455, -t, 0, -1], [0, -t, 0, -1]];
+  rows.forEach(([r, z, nr, nz], k) => { for (let s = 0; s <= seg; s++) { const a = (s / seg) * TAU; const [x, y] = [Math.cos(a), Math.sin(a)]; v.push(x * r, y * r, z, x * nr, y * nr, nz, 0.5 + x * r * (k > 4 ? -1 : 1), 0.5 - y * r); if (k && s < seg) { const p = k * (seg + 1) + s; i.push(p - seg - 1, p, p - seg, p - seg, p, p + 1); } } });
+  return { v, i };
+};
+/** Silk stretched over ten ribs: it sags between them, and the hem hangs in scallops. */
+const canopy = (): Shape => {
+  const v: number[] = [];
+  const i: number[] = [];
+  const [rings, seg] = [9, 60];
+  const spot = (r: number, a: number): [number, number, number] => { const between = Math.abs(Math.sin(a * 5)); return [Math.sin(a) * r * (1 - 0.045 * between * r), -0.46 * r ** 1.7 - 0.05 * between * r * r, Math.cos(a) * r * (1 - 0.045 * between * r)]; };
+  for (let k = 0; k <= rings; k++) for (let s = 0; s <= seg; s++) {
+    const [r, a] = [Math.max(0.001, k / rings), (s / seg) * TAU];
+    const p = spot(r, a);
+    const [d, e] = [spot(r + 0.01, a).map((x, j) => x - p[j]), spot(r, a + 0.01).map((x, j) => x - p[j])];
+    const n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+    const l = (Math.hypot(...n) || 1) * (n[1] < 0 ? -1 : 1);
+    v.push(...p, n[0] / l, n[1] / l, n[2] / l, 0.5 + p[0] * 0.5, 0.5 + p[2] * 0.5);
+    if (k && s < seg) { const b = k * (seg + 1) + s; i.push(b - seg - 1, b, b - seg, b - seg, b, b + 1); }
+  }
+  return { v, i };
+};
+/** One lotus petal: it stands on its foot, hollow side towards you, and comes to a point. */
+const petal = (): Shape => {
+  const v: number[] = [];
+  const i: number[] = [];
+  const [cols, rows] = [8, 11];
+  const spot = (s: number, t: number): [number, number, number] => { const w = 0.3 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1) ** 0.8) ** 0.85 * (1 - t ** 6) + 0.035 * (1 - t); return [s * w, t, 0.34 * (1 - Math.cos(s * w * 3.4)) + 0.3 * t * t - 0.14 * t - 0.1 * t ** 6]; };
+  for (let r = 0; r <= rows; r++) for (let q = 0; q <= cols; q++) {
+    const [s, t] = [(q / cols) * 2 - 1, r / rows];
+    const near = Math.min(t, 0.96);
+    const [p, o, a, b] = [spot(s, t), spot(s, near), spot(s + 0.02, near), spot(s, near + 0.01)];
+    const [d, e] = [a.map((x, j) => x - o[j]), b.map((x, j) => x - o[j])];
+    const n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+    const l = (Math.hypot(...n) || 1) * (n[2] < 0 ? -1 : 1);
+    v.push(...p, n[0] / l, n[1] / l, n[2] / l, q / cols, 1 - t);
+    if (r && q) { const k = r * (cols + 1) + q; i.push(k - cols - 2, k - cols - 1, k - 1, k - cols - 1, k, k - 1); }
+  }
+  return { v, i };
+};
+/** A sheet of paper folded into a dart, nose away from you. */
+const dart = (): Shape => {
+  const side = (s: number): [number, number, number][][] => [[[0, 0, -1], [s * 0.05, 0.03, 1], [s * 0.66, 0.13, 0.96]], [[0, 0, -1], [0, -0.26, 0.98], [s * 0.05, 0.03, 1]], [[0, 0.012, -1], [s * 0.05, 0.045, 1], [s * 0.3, 0.085, 0.98]]];
+  return facets([...side(1), ...side(-1)], ([x, y, z]) => [0.5 + (x + Math.sign(x || 1) * (y < 0 ? y * -0.6 : 0)) * 0.72, (z + 1) / 2]);
+};
+const paperStar = (): Shape => {
+  const rim = Array.from({ length: 10 }, (_, k): [number, number, number] => { const a = (k / 10) * TAU + Q; const r = k % 2 ? 0.42 : 1; return [Math.cos(a) * r, Math.sin(a) * r, 0]; });
+  return facets([1, -1].flatMap((s) => rim.map((p, k): [number, number, number][] => { const b = rim[(k + 1) % 10]; return s > 0 ? [[0, 0, 0.36], p, b] : [[0, 0, -0.36], b, p]; })), ([x, y]) => [0.5 + x * 0.48, 0.5 - y * 0.48]);
+};
 export const SHAPES = {
   sheet: () => sheet(),
   card: () => sheet(1, 1),
@@ -115,6 +206,19 @@ export const SHAPES = {
   lantern: () => lathe([[0.62, -0.62], [0.7, -0.5], [0.8, 0], [0.84, 0.4], [0.74, 0.72], [0.45, 0.88], [0, 0.94]], 28),
   star: () => puffed(star, 0.16),
   heart: () => puffed(heart, 0.34),
+  // things for the festivals
+  wire: () => lathe([[1, -0.5], [1, 0.5]], 8),
+  bead: () => lathe(arc(1, -Q, Q, 10), 16),
+  hoop: () => torus(0.026, 60, 8, 1.7),
+  pot: () => lathe(curve([[0, -0.86], [0.34, -0.83], [0.68, -0.64], [0.92, -0.3], [0.98, 0.04], [0.88, 0.38], [0.64, 0.6], [0.5, 0.7], [0.47, 0.8], [0.55, 0.9], [0.63, 0.94], [0.62, 0.99], [0.52, 0.98], [0.42, 0.86], [0.43, 0.7], [0.6, 0.45]], 4), 48),
+  kalash: () => lathe(curve([[0, -0.84], [0.36, -0.84], [0.4, -0.78], [0.33, -0.7], [0.4, -0.64], [0.72, -0.44], [0.91, -0.1], [0.9, 0.16], [0.74, 0.46], [0.46, 0.64], [0.38, 0.76], [0.42, 0.88], [0.6, 1], [0.66, 1.03], [0.6, 1.05], [0.42, 0.94], [0.36, 0.8]], 4), 52),
+  dish: () => lathe(curve([[0, -0.2], [0.3, -0.19], [0.66, -0.1], [0.92, 0.03], [1, 0.08], [0.99, 0.115], [0.94, 0.1], [0.66, -0.02], [0.3, -0.1], [0, -0.11]], 3), 44),
+  stem: () => lathe(curve([[0.5, -0.5], [0.3, -0.46], [0.24, -0.36], [0.34, -0.3], [0.34, -0.26], [0.2, -0.2], [0.17, 0], [0.2, 0.14], [0.36, 0.2], [0.36, 0.25], [0.22, 0.31], [0.2, 0.42], [0.44, 0.5]], 3), 24),
+  barrel: () => lathe(Array.from({ length: 13 }, (_, k): [number, number] => { const y = k / 12 - 0.5; return [1 - 0.9 * y * y, y]; }), 44),
+  rim: () => lathe([[0.84, -0.12], [0.98, -0.12], [1, -0.1], [1, 0.1], [0.98, 0.12], [0.84, 0.12], [0.82, 0.1], [0.82, -0.1], [0.84, -0.12]], 72),
+  dome: () => faced((r) => 0.3 * Math.sqrt(Math.max(0, 1 - r * r * 0.98)) - 0.04),
+  skin: () => faced((r) => 0.035 * (1 - r * r), 5, 40),
+  medal, canopy, petal, dart, paperStar,
 };
 export type ShapeName = keyof typeof SHAPES;
 

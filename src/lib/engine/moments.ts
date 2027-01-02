@@ -9,10 +9,11 @@ import { rngFrom } from "../rng";
 import { archPath, canvas, clamp, ease, easeBack, easeOut, lerp, span, TAU, vgrad, type Ctx } from "./paint";
 import { loadImage, soften } from "./photo";
 import { at, blob, Cast, type At, type Eye, type Light, type Paint } from "./solid";
+import { FEST } from "./moments-fest";
 import { drawStack, FACES, layout, loadFaces, stack } from "./type";
 
-type Pic = HTMLCanvasElement;
-type Kit = {
+export type Pic = HTMLCanvasElement;
+export type Kit = {
   card: Card;
   /** Pictures from the card, square and then some; asks wrap round. */
   photo: (i: number, ratio?: number) => Pic;
@@ -24,8 +25,8 @@ type Kit = {
   gold: string;
   glow: (c: string) => Pic;
 };
-type V3 = [number, number, number];
-type Act = {
+export type V3 = [number, number, number];
+export type Act = {
   eye: (k: number, t: number, tall: boolean) => Eye;
   cast: (c: Cast, k: number, t: number, tall: boolean) => void;
   lamp?: V3; warm?: string; strength?: number; clear?: number;
@@ -49,7 +50,7 @@ const melted = (pic: Pic): Pic => {
   x.fillRect(0, 0, c.width, c.height);
   return c;
 };
-const print = (pic: Pic, pad = 0.06, paper = "#faf7ef"): Pic => {
+export const print = (pic: Pic, pad = 0.06, paper = "#faf7ef"): Pic => {
   const [c, x] = canvas(pic.width, pic.height);
   const p = pic.width * pad;
   x.fillStyle = paper;
@@ -97,7 +98,7 @@ const lattice = (tone: string): Pic => {
   return c;
 };
 /** A marigold head: hundreds of crimped petals, each shaded from its root. */
-const marigold = (color: string, seed: number): Pic => {
+export const marigold = (color: string, seed: number): Pic => {
   const [c, x] = canvas(300, 300);
   const r = rngFrom(seed);
   for (let ring = 15; ring >= 0; ring--) {
@@ -127,7 +128,7 @@ const marigold = (color: string, seed: number): Pic => {
   }
   return c;
 };
-const petalPic = (color: string): Pic => {
+export const petalPic = (color: string): Pic => {
   const [c, x] = canvas(128, 128);
   const g = x.createRadialGradient(64, 110, 4, 64, 60, 76);
   g.addColorStop(0, mix(color, "#fff2d8", 0.5));
@@ -171,7 +172,7 @@ const pale = (im: HTMLImageElement | null, base: string, grain: number): Pic => 
   if (im) { x.globalCompositeOperation = "overlay"; x.globalAlpha = grain; x.filter = "contrast(1.5) brightness(1.5)"; x.drawImage(im, 0, 0, 768, 768); }
   return c;
 };
-const whiteCloud = (im: HTMLImageElement | null): Pic | null => {
+export const whiteCloud = (im: HTMLImageElement | null): Pic | null => {
   if (!im) return null;
   const [c, x] = canvas(600, (600 * im.naturalHeight) / im.naturalWidth);
   x.drawImage(im, 0, 0, c.width, c.height);
@@ -228,10 +229,10 @@ const letterPic = (ch: string, color: string, wood: HTMLImageElement | null): Pi
   x.fillStyle = color; x.textAlign = "center"; x.textBaseline = "middle"; x.font = '600 168px "Fredoka", sans-serif'; x.fillText(ch, 128, 140);
   return c;
 };
-const roundPic = (p: Pic): Pic => { const [c, x] = canvas(p.width, p.width); x.beginPath(); x.arc(p.width / 2, p.width / 2, p.width / 2 - 2, 0, TAU); x.clip(); x.drawImage(p, 0, 0, p.width, p.width); return c; };
+export const roundPic = (p: Pic): Pic => { const [c, x] = canvas(p.width, p.width); x.beginPath(); x.arc(p.width / 2, p.width / 2, p.width / 2 - 2, 0, TAU); x.clip(); x.drawImage(p, 0, 0, p.width, p.width); return c; };
 
-const BRASS: Paint = { color: "#d9a441", metal: 0.92, gloss: 0.72 };
-const gold = (c: string): Paint => ({ color: mix(c, "#e0a93f", 0.35), metal: 0.95, gloss: 0.8 });
+export const BRASS: Paint = { color: "#d9a441", metal: 0.92, gloss: 0.72 };
+export const gold = (c: string): Paint => ({ color: mix(c, "#e0a93f", 0.35), metal: 0.95, gloss: 0.8 });
 const thread = (c: Cast, x: number, y: number, z: number, top: number, color = "#cdb98a", r = 0.008) => c.add("tube", at(x, (y + top) / 2, z).size(r, top - y, r), { color, gloss: 0.3 });
 /** A light that always faces the camera's side of the stage. */
 const shine = (c: Cast, x: number, y: number, z: number, s: number, pic: Pic, a = 1) => c.add("card", at(x, y, z).size(s), { pic, glow: 1.5, a: a * 0.98 });
@@ -708,6 +709,7 @@ const ACTS: Record<Exclude<Moment, "none">, (k: Kit) => Act> = {
       },
     };
   },
+  ...FEST,
 };
 
 /* ---------- putting one on ---------- */
@@ -796,6 +798,21 @@ export async function buildMoment(card: Card, max: number): Promise<Showing | nu
       act.cast(stageCast, k, t, tall);
       const el = stageCast.draw(W * q, H * q);
       if (el) ctx.drawImage(el, 0, 0, W, H);
+      else {
+        // no 3D on this device: the same photographs, each drifting closer and melting into the next
+        const n = Math.min(3, have.length || 1);
+        const now = Math.min(n - 1, Math.floor(k * n));
+        for (const i of [now, now + 1]) {
+          const a = i === now ? 1 : ease(span(k * n - now, 0.7, 1));
+          if (i >= n || a <= 0) continue;
+          const pic = photo(i, tall ? 0.6 : 1.5);
+          const s = Math.max(W / pic.width, H / pic.height) * (1.04 + 0.1 * (k * n - i + 0.3));
+          ctx.save();
+          ctx.globalAlpha *= a;
+          ctx.drawImage(pic, (W - pic.width * s) / 2, (H - pic.height * s) / 2, pic.width * s, pic.height * s);
+          ctx.restore();
+        }
+      }
       if (e <= 0) return;
       const y = beside ? 0 : (act.words ?? 0);
       const cx = beside ? W * 0.7 : W / 2;
@@ -808,7 +825,11 @@ export async function buildMoment(card: Card, max: number): Promise<Showing | nu
       const sign = new Cast({ from: [0, 0, 2], to: [0, 0, 0] }, light, t);
       sign.add("card", at(0, 0, (1 - e) * -1.6).x((1 - e) * 0.9).y(Math.sin(t * 0.5) * 0.05).size(2, 2 * (900 / 1400)), { pic: label, glow: 1, a: e });
       const s2 = sign.draw(w * q, w * q * 0.7);
-      if (s2) ctx.drawImage(s2, cx - w / 2, cy - w * 0.35, w, w * 0.7);
+      if (s2) return ctx.drawImage(s2, cx - w / 2, cy - w * 0.35, w, w * 0.7);
+      ctx.save();
+      ctx.globalAlpha *= e;
+      ctx.drawImage(label, cx - w / 2, cy - w * 0.32, w, (w * 900) / 1400);
+      ctx.restore();
     },
   };
   // drawn once out of sight, so nothing stalls when it first comes into view

@@ -1,5 +1,7 @@
 import { alpha, contrast, luminance, mix, type Card, type Opener } from "../card";
 import { shotOf } from "../photos";
+import * as craft from "./openers-craft";
+import * as fest from "./openers-fest";
 import { balloons, clouds, mist, powder, ripple, scroll, shutter, sparkler, spotlight, type Tools } from "./openers-more";
 import { canvas, clamp, ease, easeOut, foil, lerp, light, span, sprite, TAU, vgrad, type Ctx } from "./paint";
 import { buildPlate, loadImage, soften, type Picture, type Plate, type Stage } from "./photo";
@@ -18,7 +20,8 @@ export type OpenerStage = {
   flood: (open: number) => number;
 };
 
-type Texture = "velvet" | "satin" | "paper" | "brooch" | "gem" | "jaal" | "drops" | "powder1" | "powder2" | "balloon" | "cloud1" | "cloud2";
+type Texture = "velvet" | "satin" | "paper" | "brooch" | "gem" | "jaal" | "drops" | "powder1" | "powder2" | "balloon" | "cloud1" | "cloud2"
+  | "aarti" | "bangle-1" | "bangle-2" | "bangle-3" | "bangle-4" | "bell" | "coin-0" | "coin-1" | "coin-2" | "coin-3" | "cord" | "dhol" | "genda-1" | "genda-3" | "genda-5" | "genda-6" | "genda-7" | "kite-1" | "kite-2" | "kite-3" | "linen" | "matka" | "moon" | "rakhi" | "rath" | "rope" | "sieve" | "stone" | "wood";
 const NEEDS: Record<Opener, { tex: Texture[]; photos: string[] }> = {
   doors: { tex: ["brooch", "gem"], photos: ["door3"] },
   envelope: { tex: ["paper", "jaal"], photos: [] },
@@ -35,6 +38,28 @@ const NEEDS: Record<Opener, { tex: Texture[]; photos: string[] }> = {
   ripple: { tex: [], photos: [] },
   clouds: { tex: ["cloud1", "cloud2"], photos: [] },
   spotlight: { tex: ["velvet"], photos: [] },
+  kite: { tex: ["kite-1", "kite-2", "kite-3", "cloud1", "cloud2"], photos: [] },
+  rakhi: { tex: ["rakhi", "cord", "jaal"], photos: [] },
+  pot: { tex: ["matka", "rope"], photos: [] },
+  flag: { tex: ["linen", "cloud1", "cloud2"], photos: [] },
+  pookalam: { tex: ["stone"], photos: ["pookalam"] },
+  garland: { tex: ["genda-1", "genda-3", "genda-5", "genda-6", "genda-7"], photos: [] },
+  twirl: { tex: ["linen", "brooch"], photos: [] },
+  embers: { tex: [], photos: ["bonfire"] },
+  bananaleaf: { tex: ["drops"], photos: [] },
+  sunrise: { tex: [], photos: ["pinksea"] },
+  sieve: { tex: ["sieve", "moon", "cloud1", "cloud2"], photos: [] },
+  palmleaf: { tex: [], photos: [] },
+  drum: { tex: ["dhol"], photos: [] },
+  panes: { tex: ["drops"], photos: [] },
+  duster: { tex: ["stone", "paper", "wood"], photos: [] },
+  aarti: { tex: ["aarti"], photos: [] },
+  bell: { tex: ["bell"], photos: [] },
+  bangles: { tex: ["bangle-1", "bangle-2", "bangle-3", "bangle-4", "velvet"], photos: [] },
+  coins: { tex: ["coin-0", "coin-1", "coin-2", "coin-3"], photos: [] },
+  eyes: { tex: [], photos: [] },
+  tiles: { tex: ["stone"], photos: [] },
+  wheel: { tex: ["rath", "rope", "velvet", "linen"], photos: [] },
 };
 export type Kit = { tex: Partial<Record<Texture, Picture>>; photos: Record<string, Picture>; seal: Picture | null };
 export async function loadKit(card: Card, small: boolean): Promise<Kit> {
@@ -197,6 +222,29 @@ export function buildOpener(card: Card, st: Stage, kit: Kit, hero: Plate, font: 
     case "ripple": return ripple(card, st, hero, tools);
     case "clouds": return clouds(card, st, kit, tools);
     case "spotlight": return spotlight(card, st, kit, tools);
+    // openings for the festivals
+    case "kite": return fest.kite(card, st, kit, hero, tools);
+    case "rakhi": return fest.rakhi(card, st, kit, hero, tools);
+    case "pot": return fest.pot(card, st, kit, hero, tools);
+    case "flag": return craft.flag(card, st, kit, hero, tools);
+    case "pookalam": return craft.pookalam(card, st, kit, hero, tools);
+    case "garland": return fest.garland(card, st, kit, hero, tools);
+    case "twirl": return craft.twirl(card, st, kit, hero, tools);
+    case "embers": return craft.embers(card, st, kit, hero, tools);
+    case "bananaleaf": return craft.bananaleaf(card, st, kit, hero, tools);
+    case "sunrise": return craft.sunrise(card, st, kit, hero, tools);
+    case "sieve": return fest.sieve(card, st, kit, hero, tools);
+    case "palmleaf": return craft.palmleaf(card, st, kit, hero, tools);
+    case "drum": return fest.drum(card, st, kit, hero, tools);
+    case "panes": return craft.panes(card, st, kit, hero, tools);
+    case "duster": return craft.duster(card, st, kit, hero, tools);
+    case "aarti": return fest.aarti(card, st, kit, hero, tools);
+    case "bell": return fest.bell(card, st, kit, hero, tools);
+    case "bangles": return fest.bangles(card, st, kit, hero, tools);
+    case "coins": return fest.coins(card, st, kit, hero, tools);
+    case "eyes": return craft.eyes(card, st, kit, hero, tools);
+    case "tiles": return craft.tiles(card, st, kit, hero, tools);
+    case "wheel": return fest.wheel(card, st, kit, hero, tools);
     case "sparkler": {
       const lit = sparkler(card, st, kit, tools);
       if (lit) return lit;

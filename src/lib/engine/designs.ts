@@ -7,13 +7,14 @@ import type { Shot } from "../photos";
 import { petal } from "./air";
 import { tinted } from "./openers";
 import { archPath, canvas, clamp, ease, easeBack, easeOut, foil, gilt, glow, light, rngFrom, span, sprite, TAU, vgrad, type Ctx } from "./paint";
+import { enamelOf, festTitle, sheetOf, silkOf } from "./designs-fest";
 import { loadImage, soften, type Picture, type Plate, type Stage } from "./photo";
 import { balloonLetter, BLOCK, dyed, graphemes, HAND, letters, pack, PRESS, scatter, sheet, shift, sunk, THIN, type Rows } from "./lettering";
 import { drawText, FACES, layout, setFont, type Face, type Fill, type TextItem } from "./type";
 
-type Tex = "paper" | "jaal" | "velvet" | "powder1" | "powder2" | "drops" | "brooch" | "marble" | "stone" | "sand" | "linen" | "wood" | "brick";
+type Tex = "paper" | "jaal" | "velvet" | "powder1" | "powder2" | "drops" | "brooch" | "marble" | "stone" | "sand" | "linen" | "wood" | "brick" | "slate" | "earth" | "silk" | "enamel" | "glaze" | "palm" | "calico" | "glaze-page" | "palm-page";
 /** What a scene after the names stands on, and how a function's photograph is set into it. */
-export type Ground = "photo" | "marble" | "stone" | "linen" | "wood" | "sand" | "brick" | "cotton" | "news" | "night" | "white" | "baize" | "wash";
+export type Ground = "photo" | "marble" | "stone" | "linen" | "wood" | "sand" | "brick" | "cotton" | "news" | "night" | "white" | "baize" | "wash" | "slate" | "earth" | "silk" | "enamel" | "glaze" | "sheet" | "palm" | "calico";
 export type Inset = "low" | "band" | "window" | "print";
 type Look = {
   tex: Tex[]; ground: Ground; inset: Inset; date: "ring" | "big" | "left";
@@ -43,13 +44,22 @@ export const LOOKS: Record<Design, Look> = {
   neon: { tex: ["brick"], ground: "brick", inset: "band", date: "big" },
   letter: { tex: ["wood", "paper"], ground: "cotton", inset: "print", date: "left", body: HAND },
   mask: { tex: [], ground: "night", inset: "band", date: "left" },
+  chalk: { tex: ["slate", "wood"], ground: "slate", inset: "print", date: "left", display: HAND, body: HAND },
+  rangoli: { tex: ["earth"], ground: "earth", inset: "band", date: "ring" },
+  zari: { tex: ["silk"], ground: "silk", inset: "band", date: "ring" },
+  truck: { tex: ["enamel"], ground: "enamel", inset: "print", date: "big" },
+  tiles: { tex: ["glaze"], ground: "glaze", inset: "window", date: "ring" },
+  papercut: { tex: ["paper"], ground: "sheet", inset: "window", date: "big" },
+  leaf: { tex: ["palm", "silk"], ground: "palm", inset: "band", date: "ring" },
+  blockprint: { tex: ["calico", "wood"], ground: "calico", inset: "print", date: "big" },
   news: { tex: ["wood", "paper"], ground: "news", inset: "band", date: "left", display: PRESS, body: { ...PRESS, weight: 800, size: 0.86 } },
 };
-const GROUND_TEX: Partial<Record<Ground, Tex>> = { marble: "marble", stone: "stone", linen: "linen", wood: "wood", sand: "sand", brick: "brick", cotton: "paper", news: "paper", baize: "linen" };
+const GROUND_TEX: Partial<Record<Ground, Tex>> = { marble: "marble", stone: "stone", linen: "linen", wood: "wood", sand: "sand", brick: "brick", cotton: "paper", news: "paper", baize: "linen", slate: "slate", earth: "earth", silk: "silk", enamel: "enamel", glaze: "glaze-page", sheet: "paper", palm: "palm-page", calico: "calico" };
 
 /** Faces outside the card's own set that its design letters with. */
 const EXTRA: Partial<Record<Design, Face[]>> = {
   petals: [FACES.heritage.display], flames: [THIN], court: [PRESS, FACES.heritage.display], print: [HAND], letter: [HAND, FACES.romance.display], sand: [HAND], frost: [HAND],
+  chalk: [HAND, FACES.heritage.display], truck: [BLOCK, FACES.heritage.display], rangoli: [FACES.heritage.display], zari: [FACES.heritage.display], tiles: [FACES.heritage.display], papercut: [FACES.heritage.display], leaf: [FACES.heritage.display], blockprint: [FACES.heritage.display],
   powder: [BLOCK], mask: [BLOCK], marquee: [BLOCK], blocks: [FACES.playful.display, HAND], balloons: [FACES.playful.display], stitch: [FACES.romance.display], magazine: [PRESS, BLOCK, THIN], neon: [FACES.modern.script, BLOCK], news: [PRESS, BLOCK],
 };
 export const facesFor = (card: Card): Face[] => EXTRA[card.design] ?? [];
@@ -117,7 +127,7 @@ export function groundOf(card: Card): { kind: Exclude<Ground, "photo">; base: st
   const p = card.palette;
   const night = mix(mix(p.sky[0], p.deep, 0.5), "#05030a", luminance(p.deep) > 0.05 ? 0.72 : 0.5);
   const tone: Record<Exclude<Ground, "photo">, string> = {
-    marble: "#f2efe9", stone: "#38322f", linen: "#ddd3c2", wood: "#4a2c19", sand: "#d8b98f", brick: "#2a1714", cotton: mix(p.paper, "#fbf7ef", 0.4), news: "#e6e0d3", night, white: "#ffffff", baize: mix(p.deep, "#0f5a3c", 0.7), wash: mix(mix(p.sky[0], p.sky[1], 0.5), "#ffffff", 0.78),
+    marble: "#f2efe9", stone: "#38322f", linen: "#ddd3c2", wood: "#4a2c19", sand: "#d8b98f", brick: "#2a1714", cotton: mix(p.paper, "#fbf7ef", 0.4), news: "#e6e0d3", night, white: "#ffffff", slate: "#27332f", earth: "#6a2c1d", silk: silkOf(card), enamel: enamelOf(card), glaze: "#e9e8e0", sheet: sheetOf(card), palm: "#cda66c", calico: "#f1eadb", baize: mix(p.deep, "#0f5a3c", 0.7), wash: mix(mix(p.sky[0], p.sky[1], 0.5), "#ffffff", 0.78),
   };
   const base = tone[kind];
   const dark = luminance(base) < 0.3;
@@ -143,6 +153,12 @@ export function buildGround(card: Card, st: Stage, tex: Textures): (NonNullable<
       glow(x, W / 2, H * 0.4, Math.max(W, H) * 0.6, mix(base, "#d9f2c8", 0.4), 0.55);
     } else if (kind === "cotton" || kind === "news") {
       tooth(x, tex.paper, W, H);
+    } else if (kind === "silk" || kind === "enamel" || kind === "sheet") {
+      // grey materials take their colour from the card
+      x.globalCompositeOperation = kind === "sheet" ? "soft-light" : "hard-light";
+      lay(x, tex[GROUND_TEX[kind]!], W, H, 820, "#808080");
+      x.globalCompositeOperation = "source-over";
+      if (luminance(base) < 0.3) glow(x, W * 0.3, H * 0.24, Math.max(W, H) * 0.7, mix(base, p.bloom[0], 0.45), 0.5);
     } else if (GROUND_TEX[kind]) {
       lay(x, tex[GROUND_TEX[kind]!], W, H, kind === "brick" ? 900 : 1200, base);
       if (kind === "wood" || kind === "brick") {
@@ -292,6 +308,9 @@ export function buildTitle(t: Tools): TitleScene | null {
   switch (card.design) {
     case "gilt":
       return null;
+
+    case "chalk": case "rangoli": case "zari": case "truck": case "tiles": case "papercut": case "leaf": case "blockprint":
+      return festTitle({ card, st, tex, hero, heroIm, m, wide, cw, own, stout, brass, small, put, column, maskOf, lay, cover, drop, hand: HAND, block: BLOCK });
 
     case "marble": {
       const y0 = H * (wide ? 0.4 : 0.5);

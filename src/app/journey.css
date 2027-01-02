@@ -115,6 +115,8 @@
 [data-ground="brick"] :is(.date, .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note), [data-ground="wood"] :is(.date, .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note) { background-blend-mode: multiply; background-color: #a8846c; }
 [data-ground="brick"] :is(.date, .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note) { background-color: #4d3a40; }
 [data-ground="baize"] :is(.date, .reel, .pack, .cord, .bay, .album, .reply, .inlay), [data-ground="news"] .scene:not(:has(> .photo:not(.far))), [data-ground="cotton"] .scene:not(:has(> .photo:not(.far))) { background-blend-mode: soft-light; }
+[data-ground="silk"] :is(.date:not(.dim), .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note), [data-ground="enamel"] :is(.date:not(.dim), .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note) { background-blend-mode: hard-light; }
+[data-ground="sheet"] :is(.date:not(.dim), .reel, .pack, .cord, .bay, .album, .reply, .inlay, .develop, .mist-note) { background-blend-mode: soft-light; }
 [data-ground] .gilt { --metal: var(--metal-0); }
 [data-ground] :is(.strip-row, .pile) article { --metal: var(--metal-0); --veil: var(--veil-1); color: #fff; }
 [data-tone="light"] :is(.date:not(.dim), .reel, .pack, .cord, .album, .inlay, .develop, .mist-note) :is(.hint, .skip, .caption p, .turns, .turns button) { text-shadow: none; color: inherit; }

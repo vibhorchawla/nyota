@@ -27,7 +27,7 @@ export default function Home() {
       </section>
       <section className="band" id="openings">
         <div className="wrap">
-          <h2>Fifteen ways in. <em>Tap any of them.</em></h2>
+          <h2>Thirty-seven ways in. <em>Tap a few.</em></h2>
           <Openings />
         </div>
       </section>

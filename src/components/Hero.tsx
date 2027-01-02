@@ -63,7 +63,7 @@ export default function Hero() {
         <div className="set-words">
           <div className="set-lines">
             <div><h1>Invitations <em>they can walk into</em></h1><p>Cards for weddings, festivals and birthdays that open in 3D.</p></div>
-            <div><h2>Every card opens <em>its own way</em></h2><p>A ring box, temple bells, a marigold tunnel. No two are the same.</p></div>
+            <div><h2>Every card opens <em>its own way</em></h2><p>A ring box, temple bells, a marigold tunnel. A hundred designs, no two alike.</p></div>
             <div><h2>Your names, <em>your photos</em></h2><p>Fill in one short form, then send a link or a video.</p></div>
           </div>
           <Link className="btn gold big" href="/create">Make a card</Link>

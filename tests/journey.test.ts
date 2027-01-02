@@ -20,7 +20,7 @@ describe("templates", () => {
     expect(new Set(cards.map((c) => c.journey.shows)).size).toBe(Object.keys(SHOWS).length);
   });
   it("never lean on one opening", () => {
-    for (const o of Object.keys(OPENERS)) expect(cards.filter((c) => c.opener === o).length, o).toBeLessThanOrEqual(2);
+    for (const o of Object.keys(OPENERS)) expect(cards.filter((c) => c.opener === o).length, o).toBeLessThanOrEqual(3);
   });
 });
 

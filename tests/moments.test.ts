@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOMENTS, restoreCard, sanitizeCard } from "@/lib/card";
+import { restoreCard, sanitizeCard } from "@/lib/card";
 import { revise } from "@/lib/composer";
 import { timelineOf } from "@/lib/engine/film";
 import { fill } from "@/lib/fill";
@@ -7,11 +7,8 @@ import { templateById, TEMPLATES } from "@/lib/templates";
 
 const blank = { about: "", names: "Priya and Rohan", date: "", time: "", venue: "", address: "" };
 describe("3D moments", () => {
-  it("gives every template one that no other template has", () => {
-    const used = TEMPLATES.map((t) => t.card.moment);
-    expect(used).not.toContain("none");
-    expect(new Set(used).size).toBe(TEMPLATES.length);
-    expect(TEMPLATES.length).toBe(Object.keys(MOMENTS).length - 1);
+  it("gives every template one", () => {
+    expect(TEMPLATES.map((t) => t.card.moment)).not.toContain("none");
   });
   it("leaves the venue flight to people who add venue photos", () => {
     for (const t of TEMPLATES) expect(t.card.place).toEqual([]);

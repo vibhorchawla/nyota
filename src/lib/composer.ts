@@ -192,6 +192,14 @@ const WORLD_WORDS: [RegExp, World][] = [
 ];
 /** What the names are written on. */
 const DESIGN_WORDS: [RegExp, Design][] = [
+  [/\b(chalk ?board|black ?board|in chalk|chalk (letters|lettering|writing))\b/i, "chalk"],
+  [/\b(rangoli|kolam|muggu|alpona)\b/i, "rangoli"],
+  [/\b(zari|silk border|sar[ei]e? border|brocade|kanjivaram|kanchipuram|banarasi)\b/i, "zari"],
+  [/\b(truck (art|paint\w*)|horn ok)\b/i, "truck"],
+  [/\b((glazed|painted|blue|ceramic) tiles?|azulejos?|tiled wall)\b/i, "tiles"],
+  [/\b(paper ?cut\w*|cut paper|layered paper)\b/i, "papercut"],
+  [/\b(palm[- ]leaf|manuscript)\b/i, "leaf"],
+  [/\b(block[- ]?print\w*|ajrakh|bagru|sanganeri)\b/i, "blockprint"],
   [/\bneon\b/i, "neon"],
   [/\b(newspaper|front page|breaking news)\b/i, "news"],
   [/\bmagazine\b/i, "magazine"],
@@ -216,6 +224,11 @@ const DESIGN_WORDS: [RegExp, Design][] = [
   [/\b((just|only|mostly) the (photo|picture)|photo untouched|quiet design)\b/i, "still"],
 ];
 const OPENER_WORDS: [RegExp, Opener][] = [
+  [/\bkites?\b/i, "kite"], [/\brakhi\b/i, "rakhi"], [/\b(matki|butter pot|clay pot|dahi handi)\b/i, "pot"], [/\b(flag (open\w*|unfurl\w*|hoist\w*)|unfurl\w*)\b/i, "flag"],
+  [/\b(pook[ak]alam|flower carpet)\b/i, "pookalam"], [/\b(garlands?|(strings? of |hanging )marigolds?|toran)\b/i, "garland"], [/\b(chaniya|ghagra|lehenga|twirl\w*|spinning skirt)\b/i, "twirl"],
+  [/\b(bonfire|embers?|burn(s|ing)? away)\b/i, "embers"], [/\bbanana lea(f|ves)\b/i, "bananaleaf"], [/\bsun ?rise\b/i, "sunrise"], [/\b(sieve|chh?an+i)\b/i, "sieve"],
+  [/\bpalm[- ]leaf (book|pages?)\b/i, "palmleaf"], [/\b(dhol|dhak|drums?)\b/i, "drum"], [/\bstained[- ]glass\b/i, "panes"], [/\b(duster|wip(e|ing) the (black)?board)\b/i, "duster"],
+  [/\b(aarti|arati|ring of lamps)\b/i, "aarti"], [/\btemple bells?\b/i, "bell"], [/\b(bangles?|chooriy?a+n?)\b/i, "bangles"], [/\bgold coins?\b/i, "coins"], [/\bstar tiles\b/i, "tiles"], [/\bchariot\b/i, "wheel"],
   [/\b(doors?|gates?)\b(?! ?(open )?at\b)/i, "doors"],
   [/\b(envelope|wax seal|(?<!folded )letter)\b/i, "envelope"],
   [/\b(curtains?|stage)\b/i, "curtain"],

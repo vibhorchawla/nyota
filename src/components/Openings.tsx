@@ -2,24 +2,31 @@
 import { useState } from "react";
 import type { Opener } from "@/lib/card";
 import { templateById } from "@/lib/templates";
+import { WAYS } from "@/lib/ways";
 import Thumb from "./Thumb";
 
-const SETS: { opener: Opener; name: string; line: string; from: string }[] = [
-  { opener: "doors", name: "Carved doors", line: "They swing back and you walk through.", from: "new-keys" },
-  { opener: "powder", name: "A fistful of colour", line: "It hangs in the air, then it's thrown.", from: "gulaal" },
-  { opener: "scroll", name: "Sealed scroll", line: "Gilt rods roll apart on the names.", from: "noor" },
-  { opener: "shutter", name: "Camera shutter", line: "Nine steel blades turn and open.", from: "caps-off" },
-  { opener: "bloom", name: "Lotus", line: "A bud opens under your finger.", from: "kalyanam" },
-  { opener: "balloons", name: "A wall of balloons", line: "Let go, and up they all drift.", from: "balloon-room" },
-  { opener: "clouds", name: "Banks of cloud", line: "They part, and there's the moon.", from: "eid-moon" },
-  { opener: "envelope", name: "Wax seal", line: "It cracks, and the letter lifts out.", from: "vow-window" },
-  { opener: "sparkler", name: "Sparkler", line: "The sparks fill the whole screen.", from: "diwali-soiree" },
-  { opener: "ripple", name: "Still water", line: "One touch, and rings spread to a sunset.", from: "salt-air" },
-  { opener: "curtain", name: "Velvet curtain", line: "The jewel lets go and the cloth gathers.", from: "velvet-hour" },
-  { opener: "mist", name: "Misted window", line: "A hand wipes the glass clear.", from: "snowed-in" },
-  { opener: "ribbon", name: "Gilded gift", line: "The satin slips and the panels part.", from: "rose-gate" },
-  { opener: "spotlight", name: "Spotlights", line: "Two beams search, then find their mark.", from: "opening-night" },
-  { opener: "flame", name: "First flame", line: "One lamp catches and the dark lifts.", from: "deep-utsav" },
+/** Twenty of the ways in, as many kinds as the page can hold. */
+const SETS: { opener: Opener; line: string; from: string }[] = [
+  { opener: "doors", line: "They swing back and you walk through.", from: "new-keys" },
+  { opener: "pot", line: "One crack, and it pours down the screen.", from: "janmashtami" },
+  { opener: "bangles", line: "A wall of them slides apart.", from: "nari" },
+  { opener: "embers", line: "Paper catches and burns away to the names.", from: "lohri-night" },
+  { opener: "garland", line: "Draw them aside like a curtain.", from: "gudi-padwa" },
+  { opener: "envelope", line: "It cracks, and the letter lifts out.", from: "vow-window" },
+  { opener: "kite", line: "One tug, let go, and the sky clears.", from: "patang" },
+  { opener: "sieve", line: "Find it, then lower the brass.", from: "karwa-chauth" },
+  { opener: "coins", line: "The whole heap tips and pours away.", from: "dhanteras" },
+  { opener: "panes", line: "The panes light up and swing wide.", from: "easter-light" },
+  { opener: "twirl", line: "It spins out and flares away.", from: "garba-raat" },
+  { opener: "bananaleaf", line: "It folds open along its spine.", from: "pongal-o-pongal" },
+  { opener: "rakhi", line: "The knot slips and the silk falls open.", from: "raksha-bandhan" },
+  { opener: "drum", line: "Three beats, and the skin bursts.", from: "bihu-rang" },
+  { opener: "aarti", line: "Circle it until the light opens.", from: "durga-puja" },
+  { opener: "tiles", line: "They turn over, one after another.", from: "milad" },
+  { opener: "sunrise", line: "Lift the sun out of dark water.", from: "chhath" },
+  { opener: "pookalam", line: "It turns ring by ring and opens.", from: "onam" },
+  { opener: "powder", line: "It hangs in the air, then it's thrown.", from: "gulaal" },
+  { opener: "scroll", line: "Gilt rods roll apart on the names.", from: "noor" },
 ];
 
 export default function Openings() {
@@ -31,10 +38,10 @@ export default function Openings() {
         const t = templateById(s.from)!;
         return (
           <li key={s.opener}>
-            <button className="tilts" aria-pressed={on} aria-label={`${s.name}: ${on ? "close" : "open"} it`} onClick={() => setOpen(on ? open.filter((o) => o !== s.opener) : [...open, s.opener])}>
+            <button className="tilts" aria-pressed={on} aria-label={`${WAYS[s.opener]}: ${on ? "close" : "open"} it`} onClick={() => setOpen(on ? open.filter((o) => o !== s.opener) : [...open, s.opener])}>
               <Thumb id={t.id} card={t.card} width={400} play="tap" open={on} closed />
             </button>
-            <h3>{s.name}</h3><p>{s.line}</p>
+            <h3>{WAYS[s.opener]}</h3><p>{s.line}</p>
           </li>
         );
       })}

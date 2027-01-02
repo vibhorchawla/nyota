@@ -24,17 +24,29 @@ const REWRITTEN: Record<string, (name: string) => Words> = {
   "salt-air": () => ({ message: "Bare feet and one big promise. Bring linen, sunscreen and your dancing knees." }),
   "rose-gate": () => ({ kicker: "Two rings, one yes" }),
 };
+const ASKS: Record<string, NonNullable<Template["ask"]>> = {
+  "opening-night": { label: "What's opening?", hint: "Studio Forma Opens", needed: true },
+  "heart-letter": { label: "Names", hint: "Priya" },
+};
+
+/** A template's own rules about names. One in another occasion's words brings its own, so the first design's don't apply. */
+export const rules = (t: Template): Pick<Template, "sign" | "about" | "ask"> =>
+  t.for ? { sign: t.sign, about: t.about, ask: t.ask } : { sign: SIGNED[t.id] ?? t.sign, about: REWRITTEN[t.id] ?? t.about, ask: ASKS[t.id] ?? t.ask };
 
 /** What the name box is for on this template. */
-export const nameFor = (t: Template) =>
-  t.id in SIGNED ? { label: "From (optional)", hint: "The Sharma family", needed: false } : t.id === "opening-night" ? { label: "What's opening?", hint: "Studio Forma Opens", needed: true } : { label: "Names", hint: t.card.text.title.includes("&") ? "Priya and Rohan" : "Priya", needed: t.id !== "heart-letter" };
+export function nameFor(t: Template): { label: string; hint: string; needed: boolean } {
+  const { sign, ask } = rules(t);
+  if (sign) return { label: "From (optional)", hint: "The Sharma family", needed: false };
+  if (ask) return { needed: false, ...ask };
+  return { label: "Names", hint: t.card.text.title.includes("&") ? "Priya and Rohan" : "Priya", needed: true };
+}
 
 export function fill(t: Template, f: Facts, photos: string[], place: PlaceShot[] = []): Card {
   const name = couple(f.names);
-  const sign = SIGNED[t.id];
+  const { sign, about } = rules(t);
   const own: Words = sign
     ? { signoff: name ? `${t.card.rsvp ? "See you there" : sign}, ${name}` : sign }
-    : { ...(name && { title: name }), ...(name || t.id !== "heart-letter" ? REWRITTEN[t.id]?.(name) : {}) };
+    : { ...(name && { title: name }), ...(name || nameFor(t).needed ? about?.(name) : {}) };
   return sanitizeCard({
     ...t.card, photos, place, seed: newSeed(),
     events: t.card.events.map((e) => ({ name: e.name, when: "", where: "" })),

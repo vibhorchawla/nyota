@@ -24,4 +24,12 @@ export const DESIGN_NAMES: Record<Design, { name: string; line: string }> = {
   letter: { name: "Handwritten letter", line: "Ink on paper with a photo taped on" },
   mask: { name: "Picture letters", line: "Huge letters that are windows on the scene" },
   news: { name: "Front page", line: "Your news as the morning headline" },
+  chalk: { name: "Blackboard", line: "Chalked up by hand, dust and all" },
+  rangoli: { name: "Rangoli", line: "Poured in colour on a courtyard floor" },
+  zari: { name: "Woven silk", line: "Names woven in gold along a silk border" },
+  truck: { name: "Painted truck", line: "Sign-painted with shadows, roses and peacocks" },
+  tiles: { name: "Glazed tiles", line: "Names fired into blue and white tiles" },
+  papercut: { name: "Paper cut", line: "Layer on layer of cut paper, lit from behind" },
+  leaf: { name: "Palm leaf", line: "Scratched into palm leaf and rubbed with ink" },
+  blockprint: { name: "Block print", line: "Stamped by hand on soft cotton" },
 };

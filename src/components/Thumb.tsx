@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { FORMATS, type Card } from "@/lib/card";
 import { filmFor } from "@/lib/stills";
-import { templateById } from "@/lib/templates";
+import { stillOf } from "@/lib/festivals";
 
 type Props = {
   id: string; card: Card; width?: number;
@@ -24,7 +24,10 @@ export default function Thumb({ id, card, width = 360, play = "hover", open = fa
   const ref = useRef<HTMLCanvasElement>(null);
   const run = useRef<(on: boolean) => void>(() => {});
   const f = FORMATS[card.format];
-  const still = templateById(id)?.card === card ? `${id}${closed ? "-closed" : ""}` : undefined;
+  const own = stillOf(id, card);
+  const still = own && `${own}${closed ? "-closed" : ""}`;
+  // a design lent to another day is a different film
+  const reel = `${id} ${own ?? ""}`;
   useEffect(() => {
     const el = ref.current!;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -34,7 +37,7 @@ export default function Thumb({ id, card, width = 360, play = "hover", open = fa
     const show = async (on: boolean) => {
       const mine = ++turn;
       cancelAnimationFrame(raf);
-      const film = await filmFor(id, card, width);
+      const film = await filmFor(reel, card, width);
       if (dead || mine !== turn) return;
       const { hold, rest, poster } = film.timeline;
       const ctx = el.getContext("2d")!;
@@ -83,11 +86,11 @@ export default function Thumb({ id, card, width = 360, play = "hover", open = fa
       hot.removeEventListener("pointerenter", on);
       hot.removeEventListener("pointerleave", off);
     };
-  }, [id, card, width, play, closed, still]);
+  }, [reel, card, width, play, closed, still]);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
     else run.current(open);
   }, [open]);
-  return <canvas ref={ref} width={width} height={Math.round((width * f.h) / f.w)} className="thumb" data-still={still} role="img" aria-label={`${card.occasion} card: ${card.text.title}`} />;
+  return <canvas ref={ref} width={width} height={Math.round((width * f.h) / f.w)} className="thumb" style={{ background: `linear-gradient(${card.palette.sky[1]}, ${card.palette.deep})` }} data-still={still} role="img" aria-label={`${card.occasion} card: ${card.text.title}`} />;
 }

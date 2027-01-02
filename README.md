@@ -23,11 +23,12 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 
 ## What's inside
 
-- **Templates are the start** (`/create`): pick one, add names, photos and the venue. You approve a storyboard of every scene, or ask for changes, before the studio opens.
-- **22 designs** for the names: marble, marigold petals, letterpress, instant photo, wet sand, small flames, playing card, frosted glass, marquee, brass plate, toy blocks, embroidery, magazine, foil balloons, neon, newspaper and more (`src/lib/engine/designs.ts`). Which ones suit which occasion is set in `src/lib/journey.ts`.
-- **24 templates** for weddings, festivals, family events, birthdays and work.
-- **15 openings**: carved doors, wax-sealed envelope, velvet curtain, gilded gift, lotus, oil lamp, scroll, misted window, sparkler, thrown colour, balloons, camera shutter, still water, clouds and spotlights.
-- **A 3D moment in every template**: 24 different ones, such as a ring box, temple bells or a marigold tunnel, built from the card's own names, colours and photos. Guests turn it by scrolling and it plays in the MP4.
+- **Search comes first** (`/create`, `/templates` and the home page): 203 festivals, pujas and programmes by any of their names, in English or Indian scripts, with typing slips forgiven. A state, a month, a look ("neon") or a colour works too. What's coming up is shown by date, with a calendar of the whole year (`src/lib/festivals.ts`, `src/lib/search.ts`).
+- **Templates are the start**: pick one, add names, photos and the venue. You approve a storyboard of every scene, or ask for changes, before the studio opens.
+- **30 designs** for the names: marble, marigold petals, letterpress, instant photo, wet sand, small flames, playing card, frosted glass, marquee, brass plate, toy blocks, embroidery, magazine, foil balloons, neon, newspaper, rangoli, silk border, truck art, glazed tiles, cut paper and more (`src/lib/engine/designs.ts`, `designs-fest.ts`). Which ones suit which occasion is set in `src/lib/journey.ts`.
+- **100 templates** for festivals across India, weddings, pujas, family events, birthdays and work. A design can also be lent to another day of the same faith and mood, in that day's own words, so nearly every occasion offers a choice.
+- **37 openings**: carved doors, wax seal, butter pot, glass bangles, bonfire, marigold strings, kite, rakhi, dhol, banana leaf, flower carpet, stained glass, moon through a sieve and more (`src/lib/ways.ts` names them all).
+- **A 3D moment in every template**: 40 different ones, such as a ring box, temple bells or a marigold tunnel, built from the card's own names, colours and photos. Guests turn it by scrolling and it plays in the MP4.
 - **The venue in 3D (optional)**: one to four of the maker's own photos (far away, entrance, inside, detail) become one drone-style shot. Guests steer it by scrolling, and it plays by itself in the MP4. How far away everything is gets read from each photo on the maker's own device by Depth Anything V2 Small (`public/depth`, 27 MB, loaded only when a venue photo is added), so nothing is sent to another service and guests never download it. If it can't run, a simple room shape is used. It moves into and through each photo; it cannot fly round to a side nobody photographed.
 - **A different path through every card**: 7 ways to reach the note, 9 to find the date, 5 to lay out functions or photos, in 3 orders. Each template has its own combination, and each prompt gets a fresh draw from what suits the occasion (`src/lib/journey.ts`). Memorials only get quiet ones.
 - **173 library photographs in 13 scenes**, drawn afresh for each new card and then fixed by its `seed`, so a sent card always looks the same. A card's own photos come first. Gaps are filled by meaning: the venue's picture from its name, the note's from its words, each function's from what it is, and nothing from another faith (`src/lib/photos.ts`). The library can be searched, and every picture can be swapped.
@@ -67,7 +68,7 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 | `src/lib/composer.ts` | Built-in designer |
 | `src/lib/directions.ts` | What each design is called |
 | `src/lib/engine/space.ts` | Gives a flat photo depth (sky, ground, building, hall) and draws it in WebGL |
-| `src/lib/engine/moments.ts`, `solid.ts` | The 24 3D moments, and the small stage that lights and draws them |
+| `src/lib/engine/moments.ts`, `moments-fest.ts`, `solid.ts` | The 40 3D moments, and the small stage that lights and draws them |
 | `src/lib/engine/depth.ts`, `space.ts` | Reading depth from a venue photo, and drawing that photo in 3D |
 | `src/lib/engine/flight.ts` | The flight to the venue: camera moves, clouds and timing |
 | `src/lib/server/` | AI providers, storage, rate limits |
@@ -75,6 +76,7 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 
 ## Before you go live
 
+- Festival dates in `src/lib/festivals.ts` are for 2027. Those set by the moon can fall a day either side. Update them each year: the "coming up" row hides itself once 2027 is over.
 - Cards and replies are files in `./data`. On serverless hosts connect Upstash Redis instead (on Vercel: Storage tab). Without it, a Vercel site refuses to save cards rather than lose them.
 - There are no accounts. The key to edit a card or read its replies lives in the browser that made it.
 - Rate limits are kept in memory per server and trust `x-forwarded-for`. Behind several instances, or without a proxy that sets that header, add limits at the edge.
@@ -82,4 +84,4 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 
 ## Template stills
 
-`public/stills` holds a finished picture of each template so galleries appear at once. After changing how a template looks, delete its files there (the page then draws it live) or save new ones from the canvas marked `data-still`.
+`public/stills` holds a finished picture of each template so galleries appear at once. After changing how a template looks, delete its files there (the page then draws it live) or save new ones from the canvas marked `data-still`. `public/stills/for` holds the same for designs lent to another day, named `<template>--<day>`; a test lists any that are missing.

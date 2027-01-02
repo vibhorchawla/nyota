@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./journey.css";
 import "./solid.css";
+import "./finder.css";
 import Tilt from "@/components/Tilt";
 
 export const metadata: Metadata = {

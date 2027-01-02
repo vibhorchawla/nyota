@@ -16,6 +16,7 @@ import { Countdown, Inlay, lookOf, Photo, Prints, Scene } from "./Story";
 const HOW: Record<Opener, string> = {
   doors: "Tap the seal to open the doors", envelope: "Tap the seal to open", curtain: "Tap the jewel to draw the curtain", ribbon: "Tap the jewel to untie", bloom: "Touch the lotus", flame: "Touch the flame",
   scroll: "Break the seal to unroll it", mist: "Wipe the window", sparkler: "Touch the sparkler", powder: "Throw the colour", balloons: "Let the balloons go", shutter: "Tap to open the lens", ripple: "Touch the water", clouds: "Part the clouds", spotlight: "Bring up the lights",
+  kite: "Let go of the string", rakhi: "Untie the rakhi", pot: "Break the pot", flag: "Pull the cord", pookalam: "Touch the flowers", garland: "Draw the marigolds aside", twirl: "Start the garba", embers: "Light the bonfire", bananaleaf: "Open the leaf", sunrise: "Lift the sun", sieve: "Look for the moon", palmleaf: "Untie the book", drum: "Beat the drum", panes: "Let the light in", duster: "Wipe the board", aarti: "Circle the lamps", bell: "Ring the bell", bangles: "Slide the bangles apart", coins: "Tip out the gold", eyes: "Open your eyes", tiles: "Turn the tiles", wheel: "Pull the rope",
 };
 
 const ORDER = { note: ["note", "date", "shows"], date: ["date", "note", "shows"], shows: ["shows", "date", "note"] } as const;

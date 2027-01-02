@@ -6,7 +6,10 @@ import { revise } from "@/lib/composer";
 import { fill, nameFor, type Facts } from "@/lib/fill";
 import { shrinkImage } from "@/lib/media";
 import { loadDraft } from "@/lib/mine";
-import { templateById, TEMPLATES, type Template } from "@/lib/templates";
+import { dressed, festivalById } from "@/lib/festivals";
+import { templateById, type Template } from "@/lib/templates";
+import { WAYS } from "@/lib/ways";
+import Finder, { FIRST } from "./Finder";
 import Logo from "./Logo";
 import Storyboard from "./Storyboard";
 import Studio from "./Studio";
@@ -32,6 +35,7 @@ export default function Start() {
   const [step, setStep] = useState<Step>("template");
   const [facts, setFacts] = useState<Facts>(BLANK);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [find, setFind] = useState(FIRST);
   const [template, setTemplate] = useState<Template | null>(null);
   const [place, setPlace] = useState<PlaceShot[]>([]);
   const [card, setCard] = useState<Card | null>(null);
@@ -52,7 +56,10 @@ export default function Start() {
   useEffect(() => {
     const id = setTimeout(() => {
       const q = new URLSearchParams(location.search);
-      const t = templateById(q.get("template"));
+      const own = templateById(q.get("template"));
+      const t = own && dressed(own, festivalById(q.get("for")));
+      const want = q.get("q")?.slice(0, 80);
+      if (want) setFind({ ...FIRST, q: want });
       setDraft(!!loadDraft());
       if (t) {
         setTemplate(t);
@@ -178,11 +185,9 @@ export default function Start() {
       <main>
         {step === "template" && (
           <>
-            <h1 ref={top} tabIndex={-1}>Pick <em>a card</em></h1>
-            <p className="lead">Each one is a finished design. Every card has its own 3D moment. Next, you put your details in it.</p>
-            <ul className="pick">
-              {TEMPLATES.map((t) => <li key={t.id}><button onClick={() => use(t)}><span className="stand"><Thumb id={t.id} card={t.card} width={360} /><i /></span><b>{t.name}</b><span>{t.card.occasion}</span></button></li>)}
-            </ul>
+            <h1 ref={top} tabIndex={-1}>What are you <em>celebrating?</em></h1>
+            <p className="lead">Search your festival or programme, choose a design, then add your details.</p>
+            <Finder find={find} onFind={setFind} onUse={use} year />
           </>
         )}
         {step === "details" && template && (
@@ -191,9 +196,9 @@ export default function Start() {
             <p className="lead">Fill in what you know now. You can change all of it later.</p>
             <div className="with">
               <div className="chosen">
-                <Thumb key={template.id} id={template.id} card={template.card} width={360} />
-                <p><b>{template.name}</b>{template.card.occasion}</p>
-                {template.card.moment !== "none" && <figure className="comes"><MomentLoop card={template.card} /><figcaption><b>{MOMENTS[template.card.moment].name}, in 3D</b>{MOMENTS[template.card.moment].line}. Only in this card.</figcaption></figure>}
+                <Thumb key={`${template.id} ${template.for ?? ""}`} id={template.id} card={template.card} width={360} />
+                <p><b>{template.card.occasion}</b>{WAYS[template.card.opener]}</p>
+                {template.card.moment !== "none" && <figure className="comes"><MomentLoop card={template.card} /><figcaption><b>{MOMENTS[template.card.moment].name}, in 3D</b>{MOMENTS[template.card.moment].line}.</figcaption></figure>}
                 <button className="btn line small" onClick={() => go("template")}>Choose another</button>
               </div>
               {form}

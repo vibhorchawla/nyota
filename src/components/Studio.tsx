@@ -41,6 +41,7 @@ const NAMES: Record<string, string> = {
   cusp: "Mughal", arch: "Arch", gothic: "Pointed", plate: "Plain", scallop: "Scallop",
   regal: "Regal", romance: "Romance", heritage: "Heritage", modern: "Modern", playful: "Playful", poster: "Poster",
   raag: "Flute & tabla", santoor: "Santoor", dhol: "Dhol", oud: "Oud", piano: "Piano", strings: "Strings", musicbox: "Music box", bells: "Winter bells", lounge: "Jazz lounge", pop: "Upbeat pop",
+  kite: "Kite", rakhi: "Rakhi", pot: "Dahi handi", flag: "Flag", pookalam: "Flower carpet", garland: "Marigold strings", twirl: "Garba twirl", embers: "Bonfire", bananaleaf: "Banana leaf", sunrise: "Sunrise", sieve: "Moon through the sieve", palmleaf: "Palm-leaf book", drum: "Dhol", panes: "Stained glass", duster: "Blackboard", aarti: "Aarti", bell: "Temple bell", bangles: "Glass bangles", coins: "Gold coins", eyes: "Open your eyes", tiles: "Star tiles", wheel: "Chariot wheel",
 };
 const FACE: Record<string, string> = { regal: "Cinzel", romance: "Great Vibes", heritage: "Yeseva One", modern: "Italiana", deco: "Limelight", playful: "Fredoka", poster: "Anek Latin Variable" };
 const SCENES = Object.keys(WORLDS) as World[];
@@ -356,7 +357,7 @@ export default function Studio({ first }: { first?: Card }) {
       <fieldset>
         <legend>Colours</legend>
         <div className="dots">
-          {TEMPLATES.map(({ id, name, card: { palette: p } }) => (
+          {[...TEMPLATES.filter((t) => t.id === card.template), ...TEMPLATES.slice(0, 24).filter((t) => t.id !== card.template)].map(({ id, name, card: { palette: p } }) => (
             <button key={id} type="button" title={name} aria-label={`${name} colours`} onClick={() => set({ palette: p })}
               style={{ background: `linear-gradient(135deg, ${p.sky[0]} 0 34%, ${p.sky[1]} 34% 58%, ${p.foil} 58% 74%, ${p.bloom[0]} 74%)` }} />
           ))}
