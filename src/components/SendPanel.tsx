@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Card } from "@/lib/card";
+import { me, type Me } from "@/lib/account";
 import { fileName, save, whatsapp } from "@/lib/invite";
 import { remember } from "@/lib/mine";
 import { publishCard } from "@/lib/upload";
@@ -16,7 +17,9 @@ export default function SendPanel({ card, owner, onOwner, onBusy }: { card: Card
   const [guest, setGuest] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  const [user, setUser] = useState<Me | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
+  useEffect(() => { let live = true; void me().then((m) => live && setUser(m)); return () => { live = false; }; }, []);
   const who = guest.trim();
   const url = owner ? `${location.origin}/c/${owner.id}${who ? `?to=${encodeURIComponent(who)}` : ""}` : "";
   const hello = `${who ? `Dear ${who}, ` : ""}${card.rsvp ? "you're invited!" : "this is for you."} Tap to open: ${url}`;
@@ -72,7 +75,7 @@ export default function SendPanel({ card, owner, onOwner, onBusy }: { card: Card
         </>}
         {!saved && <button type="button" className={`btn ${owner ? "line small" : "rani big"}`} disabled={saving} onClick={publish}>{saving ? "Saving…" : owner ? "Save changes to this link" : "Get my link"}</button>}
         {!owner && <p className="note">Anyone with the link can open the card.</p>}
-        {saved && <p className="done" role="status">Saved. Find it later, with any replies, in My cards on this browser.</p>}
+        {saved && <p className="done" role="status">Saved. Find it later, with any replies, in My cards{user ? "." : <> on this browser. <a href="/login" target="_blank" rel="noreferrer">Log in</a> to keep it on every device.</>}</p>}
       </section>
       <section>
         <h3>Or as a video</h3>

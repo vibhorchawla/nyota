@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { accountCards, logOut, me, type Me } from "@/lib/account";
 import { forget, myCards, type Mine } from "@/lib/mine";
 import type { Reply } from "@/lib/server/store";
 import Thumb from "./Thumb";
@@ -36,21 +37,35 @@ function Replies({ m }: { m: Mine }) {
 export default function MyCards() {
   const [list, setList] = useState<Mine[] | null>(null);
   const [note, setNote] = useState("");
+  const [who, setWho] = useState<Me | null>(null);
   useEffect(() => {
-    const id = setTimeout(() => setList(myCards()));
-    return () => clearTimeout(id);
+    let live = true;
+    const load = async () => {
+      const user = await me();
+      const kept: Mine[] | null = user ? await accountCards() : null;
+      if (!live) return;
+      const ids = new Set((kept ?? []).map((m) => m.id));
+      setWho(user);
+      setList([...(kept ?? []), ...myCards().filter((m) => !ids.has(m.id))]);
+      if (user && !kept) setNote("The cards in your account couldn't be loaded. Refresh to try again.");
+    };
+    void load();
+    return () => { live = false; };
   }, []);
   const remove = async (m: Mine) => {
     if (!confirm(`Delete “${m.card.text.title}” and its replies? The link will stop working. This can't be undone.`)) return;
     const res = await fetch(`/api/cards/${m.id}`, { method: "DELETE", headers: { "x-owner-key": m.key } }).catch(() => null);
     if (!res || (!res.ok && res.status !== 404)) return setNote("That card couldn't be deleted. Please try again.");
     forget(m.id);
-    setList(myCards());
+    setList((l) => l && l.filter((x) => x.id !== m.id));
   };
-  if (!list) return null;
-  if (!list.length) return <div className="empty"><p>You haven&apos;t sent a card yet. Once you create a link, the card and its replies show up here.</p><p><Link className="btn rani" href="/create">Make a card</Link></p></div>;
+  if (!list) return <p className="note" role="status">Loading your cards…</p>;
+  const top = who ? <div className="whose"><p>Logged in as <b>{who.name}</b> <span>{who.email}</span></p><button className="btn line small" onClick={() => logOut().catch(() => setNote("You couldn't be logged out. Please try again."))}>Log out</button></div>
+    : <div className="whose"><p>These cards are only on this browser. Log in to keep them and open them on any device.</p><Link className="btn rani small" href="/login">Log in</Link><Link className="btn line small" href="/signup">Sign up</Link></div>;
+  if (!list.length) return <>{top}{note && <p className="problem" role="alert">{note}</p>}<div className="empty"><p>You haven&apos;t sent a card yet. Once you create a link, the card and its replies show up here.</p><p><Link className="btn rani" href="/create">Make a card</Link></p></div></>;
   return (
     <>
+      {top}
       {note && <p className="problem" role="alert">{note}</p>}
       <ul className="mine">{list.map((m) => (
         <li key={m.id}>

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { accountCards, me } from "@/lib/account";
 import {
   DATES, FIRSTS, FONTS, FORMATS, FRAMES, lightCard, MAX_PHOTOS, monogramOf, NOTES, OPENERS, PARTICLES, restoreCard, sanitizeCard, SHOWS, TEXT_LIMITS, WORLDS,
   type Card, type Format, type Journey, type Palette, type TextKey, type World, MOMENTS, type Moment } from "@/lib/card";
@@ -150,7 +151,7 @@ export default function Studio({ first, had = null }: { first?: Card; had?: Owne
         return;
       }
       const id = q.get("card");
-      const mine = id ? myCards().find((m) => m.id === id) : undefined;
+      const mine = id ? myCards().find((m) => m.id === id) ?? ((await me()) ? (await accountCards())?.find((m) => m.id === id) : undefined) : undefined;
       if (mine) {
         const res = await fetch(`/api/cards/${mine.id}`).catch(() => null);
         setCard(res?.ok ? (await res.json()).card : mine.card);

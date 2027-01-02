@@ -4,6 +4,7 @@ import "./journey.css";
 import "./solid.css";
 import "./finder.css";
 import "./sound.css";
+import "./account.css";
 import Tilt from "@/components/Tilt";
 
 export const metadata: Metadata = {

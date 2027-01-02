@@ -1,6 +1,7 @@
 import { restoreCard } from "@/lib/card";
+import { mayEdit } from "@/lib/server/accounts";
 import { body, fail, limited } from "@/lib/server/http";
-import { getCard, owns, removeCard, savePoster, updateCard } from "@/lib/server/store";
+import { getCard, removeCard, savePoster, updateCard } from "@/lib/server/store";
 import { TEMPLATES } from "@/lib/templates";
 
 type Ctx = RouteContext<"/api/cards/[id]">;
@@ -12,7 +13,7 @@ export async function GET(_: Request, ctx: Ctx) {
 export async function PUT(req: Request, ctx: Ctx) {
   const p = await getCard((await ctx.params).id);
   if (!p) return fail(404, "This card doesn't exist.");
-  if (!owns(p, req.headers.get("x-owner-key"))) return fail(403, "Only the person who made this card can change it.");
+  if (!(await mayEdit(p, req))) return fail(403, "Only the person who made this card can change it.");
   if (limited(req, "publish", 40)) return fail(429, "Please wait a few minutes before updating again.");
   const b = await body(req, 8_000_000);
   if (!b?.card) return fail(413, "This card is too large to publish. Try fewer or smaller photos.");
@@ -23,7 +24,7 @@ export async function PUT(req: Request, ctx: Ctx) {
 export async function DELETE(req: Request, ctx: Ctx) {
   const p = await getCard((await ctx.params).id);
   if (!p) return fail(404, "This card doesn't exist.");
-  if (!owns(p, req.headers.get("x-owner-key"))) return fail(403, "Only the person who made this card can delete it.");
+  if (!(await mayEdit(p, req))) return fail(403, "Only the person who made this card can delete it.");
   await removeCard(p);
   return Response.json({ ok: true });
 }

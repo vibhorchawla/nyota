@@ -10,11 +10,15 @@ import { mediaRef, type Card } from "../card";
  * Upstash integration names them KV_REST_API_*, so those work too.
  */
 export type Reply = { name: string; coming: "yes" | "no" | "maybe"; guests: number; wish: string; at: number };
-export type Published = { id: string; card: Card; at: number; owner: string };
+/** `user` is the account that keeps the card, if its maker has one. */
+export type Published = { id: string; card: Card; at: number; owner: string; user?: string };
 
 interface Store {
   get(key: string): Promise<string | null>;
-  set(key: string, value: string): Promise<void>;
+  /** `seconds` lets a database clear it away by itself; readers still check the time. */
+  set(key: string, value: string, seconds?: number): Promise<void>;
+  /** Only if nothing is there yet. False when something is. */
+  add(key: string, value: string): Promise<boolean>;
   push(key: string, value: string): Promise<void>;
   drop(...keys: string[]): Promise<void>;
   list(key: string): Promise<string[]>;
@@ -39,6 +43,16 @@ const disk: Store = {
     const temp = `${target}.${randomBytes(4).toString("hex")}`;
     await fs.writeFile(temp, value);
     await fs.rename(temp, target);
+  },
+  async add(key, value) {
+    await fs.mkdir(dir(), { recursive: true });
+    try {
+      await fs.writeFile(file(key, ".json"), value, { flag: "wx" });
+      return true;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "EEXIST") return false;
+      throw e;
+    }
   },
   async push(key, value) {
     await fs.mkdir(dir(), { recursive: true });
@@ -71,17 +85,18 @@ async function redis<T>(...command: string[]): Promise<T> {
 }
 const cloud: Store = {
   get: (k) => redis("GET", k),
-  set: async (k, v) => void (await redis("SET", k, v)),
+  set: async (k, v, s) => void (await redis("SET", k, v, ...(s ? ["EX", String(s)] : []))),
+  add: async (k, v) => (await redis("SET", k, v, "NX")) === "OK",
   push: async (k, v) => void (await redis("RPUSH", k, v)),
   drop: async (...k) => void (k.length && (await redis("DEL", ...k))),
   list: (k) => redis("LRANGE", k, "0", "4999"),
 };
 const linked = () => !!(link().url && link().token);
-const store = () => (linked() ? cloud : disk);
+export const store = () => (linked() ? cloud : disk);
 /** Vercel has no lasting disk, so a card saved there without a database would be lost. */
 export const canSave = () => linked() || !process.env.VERCEL;
 
-const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const ID = /^[a-z0-9]{10}$/;
 function newId() {
   const abc = "abcdefghijkmnpqrstuvwxyz23456789";
@@ -94,15 +109,28 @@ export async function getCard(id: string): Promise<Published | null> {
   return raw ? (JSON.parse(raw) as Published) : null;
 }
 /** The owner key is shown once, to the maker's browser; only its hash is stored. */
-export async function createCard(card: Card): Promise<{ id: string; key: string }> {
+export async function createCard(card: Card, user?: string): Promise<{ id: string; key: string }> {
   const id = newId();
   const key = randomBytes(18).toString("base64url");
-  await store().set(`card_${id}`, JSON.stringify({ id, card: ownFiles(id, card), at: Date.now(), owner: hash(key) } satisfies Published));
+  await store().set(`card_${id}`, JSON.stringify({ id, card: ownFiles(id, card), at: Date.now(), owner: hash(key), ...(user && { user }) } satisfies Published));
+  if (user) await store().push(`cards_${user}`, id);
   return { id, key };
 }
 export function owns(p: Published, key: string | null): boolean {
   if (!key) return false;
   return timingSafeEqual(Buffer.from(hash(key)), Buffer.from(p.owner));
+}
+/** Puts a card made before logging in into an account. Its key proves whose it is. */
+export async function claimCard(id: string, key: string, user: string) {
+  const p = await getCard(id);
+  if (!p || p.user || !owns(p, key)) return;
+  await store().set(`card_${id}`, JSON.stringify({ ...p, user } satisfies Published));
+  await store().push(`cards_${user}`, id);
+}
+/** An account's cards, newest first. Deleted ones drop out here. */
+export async function cardsOf(user: string): Promise<Published[]> {
+  const ids = [...new Set(await store().list(`cards_${user}`))].reverse().slice(0, 100);
+  return (await Promise.all(ids.map(getCard))).filter((p): p is Published => p?.user === user).sort((a, b) => b.at - a.at);
 }
 /** The files a card uses. Only its own: a card can't point at, or later delete, someone else's. */
 const filesOf = (id: string, card: Card) =>

@@ -82,7 +82,7 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 
 - Festival dates in `src/lib/festivals.ts` are for 2027. Those set by the moon can fall a day either side. Update them each year: the "coming up" row hides itself once 2027 is over.
 - Cards and replies are files in `./data`. On serverless hosts connect Upstash Redis instead (on Vercel: Storage tab). Without it, a Vercel site refuses to save cards rather than lose them.
-- There are no accounts. The key to edit a card or read its replies lives in the browser that made it.
+- Logging in is optional. Without it, the key to edit a card lives in the browser that made it; with it, the card is kept with the account (`src/lib/server/accounts.ts`). Passwords are stored as scrypt hashes and sessions as hashes of their cookie. Log in with Google needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see `.env.example`). Emails are not verified and there is no password reset by email yet: that needs an email service.
 - Rate limits are kept in memory per server and trust `x-forwarded-for`. Behind several instances, or without a proxy that sets that header, add limits at the edge.
 - Photos and recordings upload one at a time, so cards stay under upload caps such as Vercel's 4.5 MB per request. Saved cards use database space: allow up to about 5 MB for one with six photos and a song.
 

@@ -1,5 +1,6 @@
+import { mayEdit } from "@/lib/server/accounts";
 import { body, fail, limited, line } from "@/lib/server/http";
-import { addReply, getCard, getReplies, owns } from "@/lib/server/store";
+import { addReply, getCard, getReplies } from "@/lib/server/store";
 
 type Ctx = RouteContext<"/api/cards/[id]/rsvp">;
 
@@ -22,6 +23,6 @@ export async function POST(req: Request, ctx: Ctx) {
 export async function GET(req: Request, ctx: Ctx) {
   const p = await getCard((await ctx.params).id);
   if (!p) return fail(404, "This card doesn't exist.");
-  if (!owns(p, req.headers.get("x-owner-key"))) return fail(403, "Only the person who made this card can read its replies.");
+  if (!(await mayEdit(p, req))) return fail(403, "Only the person who made this card can read its replies.");
   return Response.json({ replies: await getReplies(p.id) }, { headers: { "Cache-Control": "no-store" } });
 }

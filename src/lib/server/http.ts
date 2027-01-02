@@ -4,8 +4,10 @@ const hits = new Map<string, number[]>();
 
 /** Small sliding-window limit per visitor, so an open deployment can't drain your AI credit. */
 export function limited(req: Request, bucket: string, max: number, windowMs = 600_000): boolean {
-  const who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  const key = `${bucket}:${who}`;
+  return limitedFor(`${bucket}:${req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local"}`, max, windowMs);
+}
+/** The same for anything with a name. */
+export function limitedFor(key: string, max: number, windowMs = 600_000): boolean {
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (recent.length >= max) return true;
