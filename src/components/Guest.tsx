@@ -5,6 +5,7 @@ import type { Card, Opener } from "@/lib/card";
 import { calendarFile, fileName, mapsUrl, placeOf, save, startOf } from "@/lib/invite";
 import { loadSound } from "@/lib/audio/soundtrack";
 import { setMuted, useMuted } from "@/lib/mute";
+import { timelineOf } from "@/lib/engine/film";
 import { album, isSolemn } from "@/lib/photos";
 import type { Player, PlayerState } from "@/lib/player";
 import Stage from "./Stage";
@@ -12,6 +13,7 @@ import DateReveal from "./DateReveal";
 import Flight, { MomentScene } from "./Flight";
 import NoteReveal from "./NoteReveal";
 import Shows from "./Shows";
+import SongDock from "./SongDock";
 import TubePlayer from "./TubePlayer";
 import { groundOf, LOOKS } from "@/lib/engine/designs";
 import { Countdown, Inlay, lookOf, Photo, Prints, Scene } from "./Story";
@@ -36,6 +38,13 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
   const [song, setSong] = useState(false);
   const musical = card.music !== "none" || !!card.song || !!card.voice;
   const sound = musical && !muted;
+  // a film song's main line leads the opening: the card waits for it, and takes its time from it
+  const [asked, setAsked] = useState(false);
+  const [over, setOver] = useState(false);
+  /** The card was drawn with room for the player below it, and keeps that shape. */
+  const [hadRoom, setHadRoom] = useState(false);
+  const docked = !!card.tube?.opens && !card.song && !muted && !over;
+  const lead = useMemo(() => { const tl = timelineOf(card); return tl.scenes[1].start - tl.hold; }, [card]);
   const [dated, setDated] = useState(false);
   const [name, setName] = useState(to);
   const [coming, setComing] = useState<"yes" | "no" | "maybe" | "">("");
@@ -46,6 +55,13 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
   const t = card.text;
   const pics = useMemo(() => album(card), [card]);
   const opened = !!st && !st.waiting;
+  const roomy = useRef(docked);
+  useEffect(() => {
+    if (opened || roomy.current === docked) return;
+    roomy.current = docked;
+    void player.current?.refit();
+    if (!docked && asked) player.current?.open();
+  }, [docked, opened, asked]);
   const place = placeOf(card);
   const inside = !!sample && !sample.label;
   const primed = !!st?.ready;
@@ -110,12 +126,18 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
   const where = <><h2>{t.venue || "The venue"}</h2>{t.address && <p>{t.address}</p>}<a className="plain" href={mapsUrl(card)} target="_blank" rel="noreferrer">Get directions</a></>;
   return (
     <main className="guest" style={lookOf(card)} data-ground={ground?.kind} data-tone={ground ? (ground.dark ? "dark" : "light") : undefined}>
-      <section className="front" ref={front}>
+      <section className="front" ref={front} data-dock={docked || hadRoom || undefined}>
         <Stage ref={player} card={card} width="fill" front gate sound={sound && !song} onState={setSt}
           label={`${card.occasion} card: ${[t.title, t.subtitle, t.message, t.date, t.time, place].filter(Boolean).join(". ")}`} />
-        {!opened && <button className="tap" disabled={!st?.ready} onClick={() => player.current?.open()}><span>{to && <small>For {to}</small>}{st?.ready ? HOW[card.opener] : "Getting your card ready"}</span></button>}
+        {!opened && <button className="tap" disabled={!st?.ready || asked} onClick={() => {
+          if (!docked) return player.current?.open();
+          player.current?.unlock();
+          setAsked(true);
+        }}><span>{to && !asked && <small>For {to}</small>}{asked ? "Starting your song" : st?.ready ? HOW[card.opener] : "Getting your card ready"}</span></button>}
         {st?.ended && <a className="cue" href="#story" onClick={inside ? (e) => { e.preventDefault(); document.getElementById("story")!.scrollIntoView(); } : undefined}>Scroll to read on<i /></a>}
       </section>
+      {docked && primed && <SongDock tube={card.tube!} lead={lead} go={asked || opened} onPlay={setSong} onGone={() => setOver(true)}
+        onStart={(at) => { setHadRoom(true); player.current?.open(at); }} />}
       {(musical || card.tube) && <button className="hush" aria-pressed={!muted} aria-label={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted(!muted)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor" />{!muted ? <path d="M15 9a4 4 0 0 1 0 6M17.500 6.500a8 8 0 0 1 0 11" /> : <path d="m15.500 9.500 5 5m0-5-5 5" />}</svg>
       </button>}
@@ -129,7 +151,7 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
             <p>{OURS.test(card.occasion) ? "Our song" : "A song for today"}</p>
             <h2>{card.tube.title}</h2>
             {card.tube.from && card.tube.from !== card.tube.title && <p className="from">{card.tube.from}</p>}
-            <TubePlayer tube={card.tube} shot={pics.moments[0] ?? pics.close} muted={muted} onPlay={setSong} />
+            <TubePlayer tube={card.tube} shot={pics.moments[0] ?? pics.close} muted={muted} onPlay={(on) => { setSong(on); if (on) setOver(true); }} />
           </div>
         </Scene>}</Fragment>)}
         {card.place.length > 0 ? <Flight card={card} intro="Come and see the place">

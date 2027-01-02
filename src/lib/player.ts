@@ -56,7 +56,7 @@ export class Player {
     const v = ++this.version;
     const film = await createFilm(card, this.size(), { front: this.o.front });
     if (this.dead || v !== this.version) return;
-    const soundChanged = this.card && (this.card.music !== card.music || this.card.song !== card.song || this.card.voice !== card.voice || this.duration !== film.timeline.duration);
+    const soundChanged = this.card && (this.card.music !== card.music || this.card.song !== card.song || this.card.songAt !== card.songAt || this.card.voice !== card.voice || this.duration !== film.timeline.duration);
     this.film = film;
     this.card = card;
     if (this.canvas.width !== film.W || this.canvas.height !== film.H) {
@@ -98,12 +98,16 @@ export class Player {
     this.tell();
   }
   /** Break the seal: must be called from a tap so the browser allows sound. */
-  open() {
+  open(late = 0) {
     if (!this.film || this.opened) return;
     this.opened = true;
     this.told = 0;
-    this.t = this.film.timeline.hold;
+    this.t = this.film.timeline.hold + late;
     this.play();
+  }
+  /** Ask for sound inside a tap, when the card itself will open a moment later. */
+  unlock() {
+    void (this.ac ??= new AudioContext()).resume();
   }
   replay() {
     this.t = 0;

@@ -6,11 +6,13 @@ import { revise } from "@/lib/composer";
 import { fill, nameFor, type Facts } from "@/lib/fill";
 import { shrinkImage } from "@/lib/media";
 import { loadDraft } from "@/lib/mine";
+import { tuneUrl } from "@/lib/audio/music";
 import { dressed, festivalById } from "@/lib/festivals";
 import { templateById, type Template } from "@/lib/templates";
 import { WAYS } from "@/lib/ways";
 import Finder, { FIRST } from "./Finder";
 import Logo from "./Logo";
+import SoundPicker from "./SoundPicker";
 import Storyboard from "./Storyboard";
 import Studio from "./Studio";
 import Thumb from "./Thumb";
@@ -38,6 +40,8 @@ export default function Start() {
   const [find, setFind] = useState(FIRST);
   const [template, setTemplate] = useState<Template | null>(null);
   const [place, setPlace] = useState<PlaceShot[]>([]);
+  const [sound, setSound] = useState<Partial<Card>>({});
+  const heard = useRef<HTMLAudioElement>(null);
   const [card, setCard] = useState<Card | null>(null);
   const [past, setPast] = useState<Card[]>([]);
   const [ask, setAsk] = useState("");
@@ -49,6 +53,7 @@ export default function Start() {
 
   const go = (s: Step) => {
     setStep(s);
+    heard.current?.pause();
     setProblem("");
     scrollTo({ top: 0, behavior: "instant" });
     setTimeout(() => top.current?.focus({ preventScroll: true }));
@@ -74,6 +79,7 @@ export default function Start() {
   const put = (k: keyof Facts, v: string) => setFacts((f) => ({ ...f, [k]: v }));
   const use = (t: Template) => {
     setTemplate(t);
+    setSound({});
     go("details");
   };
   const choose = (c: Card) => {
@@ -97,7 +103,7 @@ export default function Start() {
       word = r.changed.length ? `Updated: ${r.changed.join(", ")}.` : "We couldn't match that to a change. Try naming a colour, a place or a material.";
     }
     setPast((p) => [...p, card]);
-    setCard({ ...next, photos: card.photos, place: card.place });
+    setCard({ ...next, photos: card.photos, place: card.place, song: card.song, songAt: card.songAt, songName: card.songName, ...(card.tube?.opens && { tube: card.tube }) });
     setNote(word);
     setAsk("");
     setBusy("");
@@ -117,9 +123,10 @@ export default function Start() {
     e.preventDefault();
     if (!template) return;
     if (nameFor(template).needed && !facts.names.trim()) return setProblem("Add the name first, so your card doesn't go out with ours.");
-    choose(fill(template, facts, photos, template.card.rsvp ? place : []));
+    choose({ ...fill(template, facts, photos, template.card.rsvp ? place : []), ...sound });
   };
   const at = STEPS.findIndex(([s]) => s === step);
+  const dressedUp = template && { ...template.card, ...sound };
   const form = (
     <form className="brief" onSubmit={submit}>
       <div className="boxes">
@@ -164,6 +171,12 @@ export default function Start() {
           <VenuePhotos card={{ ...template.card, text: fill(template, facts, []).text }} place={place} onChange={setPlace} />
         </details>
       )}
+      {template && <details className="extra music" open>
+        <summary><b>Choose the music</b><span>{dressedUp!.song ? `Your own music: ${dressedUp!.songName || "added"}` : dressedUp!.tube?.opens ? `Opens with the main line of ${dressedUp!.tube.title}` : "Opens with our tune. Use a film song or your own music instead."}</span></summary>
+        <SoundPicker key={`${template.id} ${template.for ?? ""}`} card={dressedUp!} set={(p) => { heard.current?.pause(); setSound((s) => ({ ...s, ...p })); }}
+          onHear={() => setTimeout(() => void heard.current?.play().catch(() => {}))} onSong={(on) => { if (on) heard.current?.pause(); }} />
+        {dressedUp!.music !== "none" && <audio ref={heard} src={tuneUrl(dressedUp!.music)} preload="none" />}
+      </details>}
       {problem && <p className="problem" role="alert">{problem}</p>}
       <button className="btn rani big" disabled={!!busy}>{busy ? `${busy}…` : "Make the plan"}</button>
     </form>

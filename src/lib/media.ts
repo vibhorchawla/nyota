@@ -1,3 +1,4 @@
+import { bestPart } from "./audio/hook";
 import { AudioBufferSource, BufferTarget, getFirstEncodableAudioCodec, Mp4OutputFormat, Output } from "mediabunny";
 
 const toDataUrl = (blob: Blob) =>
@@ -28,29 +29,55 @@ export async function shrinkImage(src: Blob, max = 1600): Promise<string> {
   throw new Error("That picture is too detailed to fit. Please try another.");
 }
 
-/** Trims a song to a minute and compresses it so it can travel with the card. */
-export async function shrinkSong(file: Blob): Promise<string> {
-  const ctx = new OfflineAudioContext(2, 1, 44100);
-  let full: AudioBuffer;
+/** Decode a recording from this device. */
+export async function openSong(file: Blob): Promise<AudioBuffer> {
   try {
-    full = await ctx.decodeAudioData(await file.arrayBuffer());
+    return await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await file.arrayBuffer());
   } catch {
     throw new Error("That song couldn't be opened. Please use an MP3, M4A or WAV.");
   }
-  const n = Math.min(full.length, 60 * full.sampleRate);
-  const cut = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: full.sampleRate });
-  for (const ch of [0, 1]) cut.copyToChannel(full.getChannelData(Math.min(ch, full.numberOfChannels - 1)).slice(0, n), ch);
-  const codec = await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: 2, sampleRate: full.sampleRate, bitrate: 112_000 });
-  if (!codec) {
-    if (file.size < 1_100_000) return toDataUrl(file);
-    throw new Error("This browser can't shorten songs. Please choose a file under 1 MB.");
+}
+
+const LONGEST = 60;
+/** Up to a minute of a recording from `from`, small enough to travel with the card. It fades at the end if it was cut. */
+async function pack(full: AudioBuffer, from = 0): Promise<string> {
+  const rate = full.sampleRate, a = Math.floor(from * rate);
+  const n = Math.min(full.length - a, LONGEST * rate), cut = a + n < full.length;
+  const out = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: rate });
+  for (const ch of [0, 1]) {
+    const x = full.getChannelData(Math.min(ch, full.numberOfChannels - 1)).slice(a, a + n);
+    const fade = Math.min(n, 2 * rate);
+    if (cut) for (let i = 0; i < fade; i++) x[n - 1 - i] *= i / fade;
+    out.copyToChannel(x, ch);
   }
-  const out = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
+  const codec = await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: 2, sampleRate: rate, bitrate: 112_000 });
+  if (!codec) throw new Error("This browser can't shorten recordings. Please try Chrome or Edge.");
+  const file = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
   const source = new AudioBufferSource({ codec, bitrate: 112_000 });
-  out.addAudioTrack(source);
-  await out.start();
-  await source.add(cut);
+  file.addAudioTrack(source);
+  await file.start();
+  await source.add(out);
   source.close();
-  await out.finalize();
-  return toDataUrl(new Blob([out.target.buffer!], { type: "audio/mp4" }));
+  await file.finalize();
+  return toDataUrl(new Blob([file.target.buffer!], { type: "audio/mp4" }));
+}
+/** Spoken words, from their first second. */
+export const shrinkSong = async (file: Blob) => pack(await openSong(file));
+
+/** The whole of the last song added, so its main line can be moved without asking for the file again. */
+let original: { song: string; buffer: AudioBuffer; from: number } | null = null;
+export const originalOf = (song: string) => (original?.song === song ? original : null);
+/** Long enough to lead in to the names on any template. */
+const LEAD = 7;
+/** Keep the minute around `line`, the second its main line begins. */
+export async function cutSong(buffer: AudioBuffer, line: number): Promise<{ song: string; songAt: number }> {
+  const from = Math.max(0, line - LEAD);
+  const song = await pack(buffer, from);
+  original = { song, buffer, from };
+  return { song, songAt: line - from };
+}
+/** Add the maker's own music, starting from the part people wait for. */
+export async function addSong(file: File): Promise<{ song: string; songAt: number; songName: string }> {
+  const buffer = await openSong(file);
+  return { ...(await cutSong(buffer, bestPart(buffer.getChannelData(0), buffer.sampleRate))), songName: file.name.replace(/\.\w{2,4}$/, "").slice(0, 60) };
 }

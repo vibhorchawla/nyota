@@ -1,6 +1,6 @@
 /* songs on YouTube: a photograph with a button, until someone taps it */
-.tube { width: 100%; display: grid; gap: 8px; }
-.tube > button, .tube iframe, .tube-lost { width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 10px; background: #0b070c; }
+.tube { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; container-type: inline-size; }
+.tube > button, .tube iframe, .tube-lost { width: 100%; height: max(200px, 56.25cqw); border: 0; border-radius: 10px; background: #0b070c; }
 .tube > button { position: relative; padding: 0; overflow: clip; display: grid; place-items: center; color: #fff; }
 .tube > button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
 .tube > button::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgb(0 0 0 / .1), rgb(0 0 0 / .58)); }
@@ -20,6 +20,24 @@
 @media (max-width: 420px) { .song { padding-inline: 0; } .sleeve > :is(p, h2), .sleeve .tube-by { padding-inline: 20px; } .sleeve .tube > :is(button, iframe) { border-radius: 0; } }
 
 .tunes { margin-top: 12px; } .tunes > summary { font-weight: 600; display: flex; align-items: center; gap: 8px; min-height: 44px; } .tunes > summary::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; transition: rotate .2s; } .tunes[open] > summary::after { rotate: 225deg; translate: 0 2px; } .tunes h4 { margin: 14px 0 8px; font-size: 1rem; font-weight: 600; color: var(--soft); }
-.picked { display: grid; gap: 10px; justify-items: start; margin-bottom: 14px; } .picked p { margin: 0; }
+.picked .tube { max-width: 480px; } .picked { display: grid; gap: 10px; justify-items: start; margin-bottom: 14px; } .picked p { margin: 0; }
 .paste { display: flex; gap: 8px; margin-top: 12px; } .paste input { flex: 1; min-width: 0; } .paste .btn { flex: none; }
 @media (prefers-reduced-motion: reduce) { .sleeve .tube > button, .tube > button img { transition: none; transform: none; opacity: 1; } }
+
+/* the main line of a film song as the card opens: YouTube's player in plain sight, never over the names */
+.dock { position: fixed; z-index: 8; inset: auto 0 0; display: grid; justify-items: center; gap: 6px; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); background: #0b070c; color: #fff; font-family: "Anek Latin Variable", system-ui, sans-serif; }
+.dock iframe { width: min(356px, 100%); height: 200px; border: 0; border-radius: 10px; background: #000; }
+.dock p { width: min(356px, 100%); min-height: 44px; margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .dock p span { min-width: 0; display: grid; line-height: 1.25; } .dock b, .dock small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dock b { font-weight: 600; font-size: 1.05rem; } .dock small { font-size: .92rem; opacity: .8; }
+.dock button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: rgb(255 255 255 / .16); color: #fff; font: 600 .98rem "Anek Latin Variable", system-ui, sans-serif; }
+.front[data-dock] { height: calc(100dvh - 270px); min-height: 300px; }
+@media (min-width: 900px) { .dock { inset: auto auto 20px 20px; width: 380px; padding: 6px 12px 12px; border-radius: 16px; box-shadow: 0 30px 70px -20px #000; } .front[data-dock] { height: 100dvh; } }
+
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.ways button { display: grid; gap: 4px; align-content: start; text-align: left; padding: 14px 16px; border: 1.5px solid color-mix(in srgb, currentColor 24%, transparent); border-radius: 12px; background: none; color: inherit; font: inherit; line-height: 1.3; } .ways b { font-weight: 600; } .ways span { font-size: .95rem; opacity: .8; }
+.ways button[aria-pressed="true"] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.own { display: grid; gap: 12px; justify-items: start; } .own p { margin: 0; } .own .sr:focus-visible + *, .own label:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+.wave { position: relative; width: 100%; height: 72px; } .wave[data-busy] { opacity: .5; } .wave svg { width: 100%; height: 48px; display: block; } .wave rect { fill: currentColor; opacity: .28; } .wave rect[data-lit] { opacity: 1; fill: var(--rani, #c2185b); }
+.wave input { accent-color: var(--rani, #c2185b); position: absolute; inset: auto 0 0; width: 100%; height: 28px; margin: 0; }
+.mark { display: grid; gap: 8px; } .mark .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio .ways { grid-template-columns: 1fr; } .music > fieldset { margin: 20px 0 0; min-width: 0; } .full { margin-top: 22px; } .full .picked { margin-top: 12px; }
+@media (max-width: 560px) { .ways { grid-template-columns: 1fr; } .ways button { padding: 12px 14px; } }

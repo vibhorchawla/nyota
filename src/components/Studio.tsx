@@ -63,7 +63,7 @@ function keepMedia(made: Card, was: Card, asked: string): Card {
     return { ...e, ...(old?.photo && { photo: old.photo }) };
   });
   const cover = was.backdrop && !isPhoto(was.backdrop) ? was.backdrop : made.backdrop ?? (same ? was.backdrop : undefined);
-  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, song: drop("songs?") ? undefined : was.song, tube: drop("songs?") ? undefined : was.tube, backdrop: cover };
+  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, ...(drop("songs?") ? { song: undefined, songAt: undefined, songName: undefined } : { song: was.song, songAt: was.songAt, songName: was.songName }), tube: drop("songs?") ? undefined : was.tube, backdrop: cover };
 }
 /** Show our own wording for network failures and the server's wording for everything else. */
 const explain = (e: unknown, or: string) => (e instanceof Error && e.message && !/fetch|JSON|network/i.test(e.message) ? e.message : or);
@@ -444,20 +444,13 @@ export default function Studio({ first }: { first?: Card }) {
 
   const media = (
     <div className="look">
-      <SoundPicker card={card} set={set} onSong={setSong} onHear={() => { setSound(true); if (!st?.playing) player.current?.play(); }} />
-      <fieldset>
-        <legend>Your own song</legend>
-        <div className="row">
-          <label className="btn line small">
-            <input className="sr" type="file" accept="audio/*" disabled={!!busy} onChange={(e) => {
-              const [f] = files(e);
-              if (f) void task("Adding your song", async () => ({ song: await shrinkSong(f) }));
-            }} />{card.song ? "Change song" : "Upload a song"}
-          </label>
-          {card.song && <button type="button" className="btn line small" onClick={() => set({ song: undefined })}>Remove song</button>}
-        </div>
-        <p className="note">The first minute is used. Please choose music you have the right to share.</p>
-      </fieldset>
+      <SoundPicker card={card} set={set} staged onHear={(again) => { setSound(true); if (again) player.current?.replay(); else if (!st?.playing) player.current?.play(); }}
+        onSong={(on, time) => {
+          setSong(on);
+          const p = player.current, tl = p?.timeline;
+          // the card starts over with the song, so the maker sees what a guest will
+          if (on && p && tl && card.tube?.opens) { p.seek(tl.scenes[1].start - ((card.tube.at ?? 0) - time)); p.play(); }
+        }} />
       <fieldset>
         <legend>Spoken message</legend>
         <div className="row">
