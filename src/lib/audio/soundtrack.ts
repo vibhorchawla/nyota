@@ -1,81 +1,104 @@
-import type { Card, Music } from "../card";
+import type { Card } from "../card";
 import type { Timeline } from "../engine/film";
-import { RATE, type SoundCues } from "./music";
+import { tuneOf, tuneUrl, type Tune } from "./music";
 
-type Stereo = { L: Float32Array<ArrayBuffer>; R: Float32Array<ArrayBuffer> };
-let worker: Worker | null = null;
-let jobs = 0;
-const waiting = new Map<number, { ok: (s: Stereo) => void; no: (e: Error) => void }>();
+const RATE = 44100;
+/** What a card sounds like, ready to play: one of our tunes or the maker's own song, and any spoken words. */
+export type Sound = { bed?: AudioBuffer; tune?: Tune; voice?: AudioBuffer };
 
-function render(track: Music, seconds: number, cues: SoundCues): Promise<Stereo> {
-  if (!worker) {
-    worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (e: MessageEvent<Stereo & { id: number }>) => {
-      waiting.get(e.data.id)?.ok(e.data);
-      waiting.delete(e.data.id);
-    };
-    worker.onerror = () => {
-      for (const w of waiting.values()) w.no(new Error("The music could not be made."));
-      waiting.clear();
-      worker = null;
-    };
-  }
-  const id = ++jobs;
-  return new Promise((ok, no) => {
-    waiting.set(id, { ok, no });
-    worker!.postMessage({ id, track, seconds, cues });
-  });
+const files = new Map<string, Promise<AudioBuffer>>();
+function read(url: string): Promise<AudioBuffer> {
+  const had = files.get(url);
+  if (had) return had;
+  const made = (async () => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`The music didn't load (${res.status}).`);
+    return new OfflineAudioContext(2, 1, RATE).decodeAudioData(await res.arrayBuffer());
+  })();
+  // a decoded minute is large: keep the last few, and never keep a failure
+  files.set(url, made);
+  made.catch(() => files.delete(url));
+  for (const old of files.keys()) if (files.size > 4) files.delete(old);
+  return made;
 }
 
-const decode = async (ctx: BaseAudioContext, url: string) => ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
-
-let last: { key: string; mix: Promise<AudioBuffer> } | null = null;
-
-/** The finished mix for a film: music or the maker's song, dipping under any narration. */
-export function soundtrack(card: Card, timeline: Timeline): Promise<AudioBuffer> {
-  const key = [card.music, timeline.duration, timeline.scenes.length, card.song?.length ?? 0, card.song?.slice(-40), card.voice?.length ?? 0, card.voice?.slice(-40)].join("|");
-  if (last?.key === key) return last.mix;
-  const mix = build(card, timeline);
-  last = { key, mix };
-  mix.catch(() => {
-    if (last?.mix === mix) last = null;
-  });
-  return mix;
+/** Fetch and decode a card's sound. Asking early means it is there when the card is opened. */
+export async function loadSound(card: Card): Promise<Sound> {
+  const tune = card.song ? undefined : tuneOf(card.music);
+  const [bed, voice] = await Promise.all([card.song ? read(card.song) : tune && read(tuneUrl(card.music)), card.voice ? read(card.voice) : undefined]);
+  return { bed, tune, voice };
 }
 
-async function build(card: Card, tl: Timeline): Promise<AudioBuffer> {
-  const ctx = new OfflineAudioContext(2, Math.ceil(tl.duration * RATE), RATE);
+/**
+ * Start a card's sound at `t` seconds into its film. The tune proper begins with the
+ * names. `endless` is for a guest, who may stay as long as they like; a film fades out.
+ * Returns a way to stop it without a click.
+ */
+export function playSound(ctx: BaseAudioContext, sound: Sound, tl: Timeline, t: number, endless: boolean): () => void {
+  const now = ctx.currentTime;
+  const out = ctx.createGain();
+  out.connect(ctx.destination);
+  const going: AudioBufferSourceNode[] = [];
   const bed = ctx.createGain();
-  bed.connect(ctx.destination);
-  const src = ctx.createBufferSource();
-  if (card.song) {
-    src.buffer = await decode(ctx, card.song);
-    src.loop = src.buffer.duration < tl.duration;
-    bed.gain.setValueAtTime(0.9, Math.max(0, tl.duration - 2));
-    bed.gain.linearRampToValueAtTime(0, tl.duration);
-  } else {
-    const { L, R } = await render(card.music, tl.duration, { opening: tl.opensAt, cuts: tl.scenes.slice(2).map((s) => s.start) });
-    src.buffer = ctx.createBuffer(2, L.length, RATE);
-    src.buffer.copyToChannel(L, 0);
-    src.buffer.copyToChannel(R, 1);
+  bed.connect(out);
+  if (sound.bed) {
+    const src = ctx.createBufferSource();
+    src.buffer = sound.bed;
+    src.loop = true;
+    const { tune } = sound;
+    const end = sound.bed.duration;
+    if (tune) [src.loopStart, src.loopEnd] = [tune.from, Math.min(tune.to, end)];
+    const zero = tune ? tl.scenes[1].start - tune.body : tl.opensAt;
+    let at = Math.max(0, t - zero);
+    const from = tune ? tune.from : 0, to = tune ? Math.min(tune.to, end) : end;
+    if (at >= to) at = from + ((at - from) % (to - from));
+    const when = now + Math.max(0, zero - t);
+    bed.gain.setValueAtTime(0, when);
+    // a little room, since compressed files can peak past full scale
+    bed.gain.linearRampToValueAtTime(0.9, when + 0.25);
+    src.connect(bed);
+    src.start(when, at);
+    going.push(src);
   }
-  src.connect(bed);
-  // a song starts when the card opens; the composed score covers the whole film
-  src.start(card.song ? tl.opensAt : 0);
-  if (card.voice) {
-    const voice = ctx.createBufferSource();
-    voice.buffer = await decode(ctx, card.voice);
+  if (sound.voice) {
     const at = tl.scenes[1].start + 0.6;
-    const end = Math.min(tl.duration - 0.5, at + voice.buffer.duration);
-    const duck = ctx.createGain();
-    bed.disconnect();
-    bed.connect(duck).connect(ctx.destination);
-    duck.gain.setValueAtTime(1, Math.max(0, at - 0.5));
-    duck.gain.linearRampToValueAtTime(0.3, at);
-    duck.gain.setValueAtTime(0.3, end);
-    duck.gain.linearRampToValueAtTime(1, end + 0.9);
-    voice.connect(ctx.destination);
-    voice.start(at);
+    const end = Math.min(endless ? Infinity : tl.duration - 0.5, at + sound.voice.duration);
+    if (t < end - 0.2) {
+      const src = ctx.createBufferSource();
+      src.buffer = sound.voice;
+      src.connect(out);
+      src.start(now + Math.max(0, at - t), Math.max(0, t - at));
+      going.push(src);
+      // the music steps back while someone is speaking
+      const duck = ctx.createGain();
+      bed.disconnect();
+      bed.connect(duck).connect(out);
+      const on = now + Math.max(0, at - t), off = now + end - t;
+      duck.gain.setValueAtTime(1, Math.max(now, on - 0.5));
+      duck.gain.linearRampToValueAtTime(0.3, Math.max(now + 0.05, on));
+      duck.gain.setValueAtTime(0.3, off);
+      duck.gain.linearRampToValueAtTime(1, off + 0.9);
+    }
   }
+  if (!endless) {
+    const end = now + tl.duration - t;
+    out.gain.setValueAtTime(1, Math.max(now, end - 1.8));
+    out.gain.linearRampToValueAtTime(0, Math.max(now + 0.02, end));
+  }
+  return () => {
+    const s = ctx.currentTime;
+    out.gain.cancelScheduledValues(s);
+    out.gain.setTargetAtTime(0, s, 0.03);
+    for (const g of going) g.stop(s + 0.16);
+    setTimeout(() => out.disconnect(), 400);
+  };
+}
+
+/** The whole film's sound in one piece, for the MP4. Null when the card has none. */
+export async function soundtrack(card: Card, tl: Timeline): Promise<AudioBuffer | null> {
+  const sound = await loadSound(card);
+  if (!sound.bed && !sound.voice) return null;
+  const ctx = new OfflineAudioContext(2, Math.ceil(tl.duration * RATE), RATE);
+  playSound(ctx, sound, tl, 0, false);
   return ctx.startRendering();
 }

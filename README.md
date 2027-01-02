@@ -33,7 +33,8 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 - **The venue in 3D (optional)**: one to four of the maker's own photos (far away, entrance, inside, detail) become one drone-style shot. Guests steer it by scrolling, and it plays by itself in the MP4. How far away everything is gets read from each photo on the maker's own device by Depth Anything V2 Small (`public/depth`, 27 MB, loaded only when a venue photo is added), so nothing is sent to another service and guests never download it. If it can't run, a simple room shape is used. It moves into and through each photo; it cannot fly round to a side nobody photographed.
 - **A different path through every card**: 7 ways to reach the note, 9 to find the date, 5 to lay out functions or photos, in 3 orders. Each template has its own combination, and each prompt gets a fresh draw from what suits the occasion (`src/lib/journey.ts`). Memorials only get quiet ones.
 - **173 library photographs in 13 scenes**, drawn afresh for each new card and then fixed by its `seed`, so a sent card always looks the same. A card's own photos come first. Gaps are filled by meaning: the venue's picture from its name, the note's from its words, each function's from what it is, and nothing from another faith (`src/lib/photos.ts`). The library can be searched, and every picture can be swapped.
-- **10 soundtracks**, composed in code, and 7 lettering sets.
+- **49 tunes of our own**, one for each kind of day (shehnai, garba, kuthu, dhak, qawwali, lofi and more), which start when a guest opens the card, and 7 lettering sets.
+- **58 film and folk songs** matched to their festivals. They play from the label's own upload in YouTube's player, after a tap; no recording is copied into the site.
 - **Studio**: chat-style changes, hand editing, up to six photos, a picture for each function, Surprise me, Shuffle library photos, your own song, recorded voice, undo, three sizes.
 - **MP4 export** at 1080 px and 30 fps, encoded on the visitor's device with WebCodecs.
 - **Guest page**: tap to open, then the card's own reveals by touch (each also has a plain button), countdown, map, calendar file, RSVP, personalised links (`?to=The Sharma family`), link preview image. `/demo/<template>` shows any template this way.
@@ -65,7 +66,9 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 | Path | Role |
 | --- | --- |
 | `src/lib/engine/` | The film. `draw(ctx, t)` depends only on time, so preview, guest page and MP4 match |
-| `src/lib/audio/` | Composes the soundtrack in a worker |
+| `src/lib/sounds.ts` | Which tune and which songs belong to each template and occasion |
+| `src/lib/audio/` | Plays a tune under a card, and mixes it into the MP4 |
+| `scripts/music/` | The instruments and the scores. `npm run music` (or `npm run music -- raag holi`) records them into `public/music`; it needs Microsoft Edge on Windows |
 | `src/lib/composer.ts` | Built-in designer |
 | `src/lib/directions.ts` | What each design is called |
 | `src/lib/engine/space.ts` | Gives a flat photo depth (sky, ground, building, hall) and draws it in WebGL |

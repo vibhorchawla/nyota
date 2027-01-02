@@ -79,7 +79,7 @@ export default function SendDialog({ card, owner, onOwner, onClose }: { card: Ca
       </section>
       <section>
         <h3>As a video</h3>
-        <p>An MP4 with sound for WhatsApp, Status and Reels. It&apos;s made on your device.</p>
+        <p>An MP4 {card.music === "none" && !card.song && !card.voice ? "" : "with its music "}for WhatsApp, Status and Reels. It&apos;s made on your device.{card.tube && " The film song plays only in the link, so add it inside WhatsApp or Instagram when you post the video."}</p>
         {progress === null ? <button className="btn line small" onClick={video}>Download MP4</button>
           : <div className="making"><progress value={progress} aria-label="Making the video" /><span>{Math.round(progress * 100)}%</span><button className="btn line small" onClick={() => stop.current?.abort()}>Cancel</button></div>}
         {made && <p className="done" role="status">{made}</p>}

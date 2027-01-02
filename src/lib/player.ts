@@ -1,6 +1,6 @@
 import type { Card } from "./card";
 import { createFilm, type Film } from "./engine/film";
-import { soundtrack } from "./audio/soundtrack";
+import { loadSound, playSound } from "./audio/soundtrack";
 
 export type PlayerState = { ready: boolean; playing: boolean; waiting: boolean; ended: boolean; t: number; duration: number };
 type Options = {
@@ -26,7 +26,9 @@ export class Player {
   private opened: boolean;
   private ended = false;
   private ac: AudioContext | null = null;
-  private src: AudioBufferSourceNode | null = null;
+  /** Stops the sound that is playing, if any is. */
+  private hush: (() => void) | null = null;
+  private asked = 0;
   private audioFrom = 0;
   private version = 0;
   private dead = false;
@@ -37,7 +39,13 @@ export class Player {
   private before = 0;
   constructor(private canvas: HTMLCanvasElement, private o: Options) {
     this.opened = !o.gate;
+    document.addEventListener("visibilitychange", this.away);
   }
+  /** Nobody wants a card singing from a tab they have left. */
+  private away = () => {
+    if (document.hidden) void this.ac?.suspend();
+    else if (this.hush) void this.ac?.resume();
+  };
   get duration() {
     return this.film?.timeline.duration ?? 0;
   }
@@ -57,7 +65,7 @@ export class Player {
     }
     this.t = Math.min(this.t, film.timeline.duration - 0.01);
     this.paint();
-    if (soundChanged && this.src) this.startSound();
+    if (soundChanged && this.playing && this.o.sound) void this.startSound();
     this.tell();
   }
   private size() {
@@ -78,7 +86,7 @@ export class Player {
     this.playing = true;
     this.from = performance.now() - this.t * 1000;
     this.before = 0;
-    if (this.o.sound) this.startSound();
+    if (this.o.sound) void this.startSound();
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.tick);
     this.tell();
@@ -106,13 +114,13 @@ export class Player {
     this.t = Math.max(0, Math.min(t, this.duration - 0.01));
     this.ended = false;
     this.from = performance.now() - this.t * 1000;
-    if (this.playing && this.o.sound) this.startSound();
+    if (this.playing && this.o.sound) void this.startSound();
     this.paint();
     this.tell();
   }
   setSound(on: boolean) {
     this.o.sound = on;
-    if (on && this.playing) this.startSound();
+    if (on && this.playing) void this.startSound();
     else this.stopSound();
   }
   /** Off screen the music plays on but nothing is drawn. */
@@ -124,34 +132,33 @@ export class Player {
     this.version++;
     cancelAnimationFrame(this.raf);
     this.stopSound();
-    void this.ac?.close();
+    document.removeEventListener("visibilitychange", this.away);
+    // after the last notes have faded
+    const { ac } = this;
+    if (ac) setTimeout(() => void ac.close(), 500);
   }
+  /** Called inside the tap that opens the card, since browsers only allow sound then. Late music joins in where the film has got to. */
   private async startSound() {
     this.stopSound();
+    const asked = ++this.asked;
     if (!this.film || !this.card || (this.o.gate && !this.opened)) return;
     try {
-      this.ac ??= new AudioContext();
-      void this.ac.resume();
-      const film = this.film;
-      const buffer = await soundtrack(this.card, film.timeline);
-      if (this.dead || !this.playing || !this.o.sound || this.film !== film || this.ac.state !== "running") return;
-      this.stopSound();
-      const src = this.ac.createBufferSource();
-      src.buffer = buffer;
-      src.connect(this.ac.destination);
-      src.loop = !!this.o.front;
-      const at = Math.min(this.t, buffer.duration - 0.1);
-      src.start(0, at);
-      this.audioFrom = this.ac.currentTime - at;
-      this.src = src;
+      const ac = (this.ac ??= new AudioContext());
+      const awake = ac.resume();
+      const sound = await loadSound(this.card);
+      await Promise.race([awake, new Promise((r) => setTimeout(r, 400))]);
+      if (this.dead || asked !== this.asked || !this.playing || !this.o.sound || ac.state !== "running") return;
+      const at = this.t;
+      this.hush = playSound(ac, sound, this.film.timeline, at, !!this.o.front);
+      this.audioFrom = ac.currentTime - at;
     } catch (e) {
       console.warn("Playing without sound:", e);
     }
   }
   private stopSound() {
-    this.src?.stop();
-    this.src?.disconnect();
-    this.src = null;
+    this.asked++;
+    this.hush?.();
+    this.hush = null;
   }
   private tick = () => {
     if (!this.playing || !this.film || this.dead) return;
@@ -159,8 +166,8 @@ export class Player {
     const now = performance.now();
     if (this.before) this.idle += Math.min(0.1, (now - this.before) / 1000);
     this.before = now;
-    this.t = this.src && this.ac ? this.ac.currentTime - this.audioFrom : (performance.now() - this.from) / 1000;
-    if (this.src) this.from = performance.now() - this.t * 1000;
+    this.t = this.hush && this.ac ? this.ac.currentTime - this.audioFrom : (performance.now() - this.from) / 1000;
+    if (this.hush) this.from = performance.now() - this.t * 1000;
     if (!this.opened && this.t >= hold) {
       this.t = hold;
       if (this.told < 1e15) this.tell();

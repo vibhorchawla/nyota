@@ -30,12 +30,12 @@ export async function exportMp4(card: Card, onProgress: (k: number) => void, sig
   const video = new CanvasSource(canvas, { codec, bitrate: Math.min(6_000_000, Math.floor((MAX_BYTES * 8) / seconds) - 160_000), keyFrameInterval: 2 });
   output.addVideoTrack(video, { frameRate: FPS });
   const sound = await soundtrack(card, film.timeline);
-  const audioCodec = await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: 2, sampleRate: sound.sampleRate, bitrate: 128_000 });
+  const audioCodec = sound && (await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: 2, sampleRate: sound.sampleRate, bitrate: 128_000 }));
   const audio = audioCodec ? new AudioBufferSource({ codec: audioCodec, bitrate: 128_000 }) : null;
   if (audio) output.addAudioTrack(audio);
   try {
     await output.start();
-    if (audio) {
+    if (audio && sound) {
       await audio.add(sound);
       audio.close();
     }
@@ -56,5 +56,5 @@ export async function exportMp4(card: Card, onProgress: (k: number) => void, sig
     throw e;
   }
   onProgress(1);
-  return { blob: new Blob([output.target.buffer!], { type: "video/mp4" }), silent: !audio, width: film.W, height: film.H, seconds };
+  return { blob: new Blob([output.target.buffer!], { type: "video/mp4" }), silent: !!sound && !audio, width: film.W, height: film.H, seconds };
 }

@@ -1,0 +1,25 @@
+/* songs on YouTube: a photograph with a button, until someone taps it */
+.tube { width: 100%; display: grid; gap: 8px; }
+.tube > button, .tube iframe, .tube-lost { width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 10px; background: #0b070c; }
+.tube > button { position: relative; padding: 0; overflow: clip; display: grid; place-items: center; color: #fff; }
+.tube > button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
+.tube > button::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgb(0 0 0 / .1), rgb(0 0 0 / .58)); }
+.tube > button:hover img { transform: scale(1.05); }
+.tube-go { position: relative; z-index: 1; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: rgb(0 0 0 / .62); box-shadow: inset 0 0 0 2px #fff, 0 18px 40px -12px #000; transition: transform .3s; }
+.tube-go svg { width: 42px; } .tube > button:hover .tube-go { transform: scale(1.08); }
+.tube-by { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-family: "Anek Latin Variable", system-ui, sans-serif; font-size: .95rem; } .tube-by a, .tube-lost a { color: inherit; display: inline-block; }
+.tube-lost { display: grid; place-content: center; gap: 8px; margin: 0; padding: 20px; color: #fff; text-align: center; }
+
+.song { place-items: center; padding: 84px 20px; text-align: center; perspective: 1400px; }
+/* the same photograph, out of focus, is the room it hangs in */
+.song > .photo { filter: blur(26px) brightness(.5) saturate(1.15); scale: 1.12; } .song::after { background: radial-gradient(circle at 50% 60%, rgb(0 0 0 / .12), rgb(0 0 0 / .62)); }
+.sleeve { width: min(760px, 100%); display: grid; gap: 10px; color: #fff; text-shadow: 0 1px 16px rgb(0 0 0 / .8); } [data-tone="light"] .sleeve h2 { color: #fff; } .sleeve > p { margin: 0; } .sleeve h2 { margin: 0; overflow-wrap: anywhere; text-wrap: balance; } .sleeve .from { opacity: .86; }
+.sleeve .tube { margin-top: 22px; } .sleeve .tube > :is(button, iframe) { box-shadow: 0 46px 80px -34px #000, 0 0 0 1px rgb(255 255 255 / .16); }
+/* it leans back like a record on a shelf, and stands up as it is reached */
+.sleeve .tube > button { transform: rotateX(26deg) translateY(50px) scale(.93); transform-origin: 50% 100%; opacity: 0; transition: transform 1.3s cubic-bezier(.15, .8, .2, 1), opacity .9s; } [data-seen] .sleeve .tube > button { transform: none; opacity: 1; }
+@media (max-width: 420px) { .song { padding-inline: 0; } .sleeve > :is(p, h2), .sleeve .tube-by { padding-inline: 20px; } .sleeve .tube > :is(button, iframe) { border-radius: 0; } }
+
+.tunes { margin-top: 12px; } .tunes > summary { font-weight: 600; display: flex; align-items: center; gap: 8px; min-height: 44px; } .tunes > summary::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; transition: rotate .2s; } .tunes[open] > summary::after { rotate: 225deg; translate: 0 2px; } .tunes h4 { margin: 14px 0 8px; font-size: 1rem; font-weight: 600; color: var(--soft); }
+.picked { display: grid; gap: 10px; justify-items: start; margin-bottom: 14px; } .picked p { margin: 0; }
+.paste { display: flex; gap: 8px; margin-top: 12px; } .paste input { flex: 1; min-width: 0; } .paste .btn { flex: none; }
+@media (prefers-reduced-motion: reduce) { .sleeve .tube > button, .tube > button img { transition: none; transform: none; opacity: 1; } }

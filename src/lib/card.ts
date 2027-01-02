@@ -163,15 +163,58 @@ export const FONTS = {
 export const MUSIC = {
   raag: "bansuri flute over tanpura and soft tabla",
   santoor: "rippling hammered strings, bright and devotional",
-  dhol: "driving dhol with a folk lead, celebratory",
-  oud: "plucked oud in a Hijaz mode, night-time and graceful",
+  shehnai: "shehnai and tabla at the mandap, the sound of a wedding",
+  romance: "an acoustic guitar and sarangi love theme",
+  haldi: "ukulele and dholak on a sunny morning, for haldi",
+  mehendi: "women's dholak songs with harmonium, for mehendi",
+  sangeet: "dhol over a dance beat, for sangeet and Diwali parties",
+  baraat: "a brass band and dhol walking the groom in",
+  shabad: "harmonium, rabab and tabla, quiet kirtan for Sikh days",
+  choughada: "sanai and choughada drums of Maharashtra",
+  dhol: "driving dhol with tumbi, for Lohri and folk nights",
+  bhangra: "bhangra with a modern bass, for Baisakhi and wins",
+  holi: "playful folk with dholak and a dance beat, for Holi",
+  diwali: "santoor and bells over a warm modern beat, for Diwali",
+  garba: "round and round garba with dholak and claps, for Navratri",
+  rajasthani: "Mand melody with khartal, for Rajasthan, Teej and Gangaur",
+  nagada: "great nagada drums and horns, for Dussehra",
+  afro: "desi afro house with flute, light and breezy",
+  lofi: "sitar over a slow lofi beat",
+  ganpati: "dhol tasha procession, for Ganesh Chaturthi",
+  aarti: "temple bells, harmonium and manjira, for pujas",
+  krishna: "a bansuri by the river, for Janmashtami and bhajans",
+  shiva: "damru, drone and a deep voice, for Shivratri",
+  nadaswaram: "nadaswaram and thavil, for South Indian weddings and temples",
+  veena: "veena and mridangam, for Ugadi and classical evenings",
+  kerala: "chenda melam and folk song, for Onam and Pooram",
+  kuthu: "Tamil street drums, for Pongal",
+  dhak: "dhak and kansor, for Durga Puja",
+  baul: "dotara and a wandering Bengali singer, for Poila Boishakh",
+  bihu: "pepa, dhol and gogona, for Bihu",
+  himal: "long horns, bowls and a mountain flute, for Losar and quiet days",
+  tribal: "log drums and a choir of the north-east",
+  qawwali: "harmonium, claps and tabla, for Eid and mehfils",
+  oud: "plucked oud with a daf, night-time and graceful, for a nikah",
+  sufi: "a slow prayer under the moon, for Ramzan, Eid and Milad",
+  nowruz: "santur and daf in a Persian spring",
+  birthday: "Happy Birthday To You with a small band",
+  bells: "Jingle Bells",
+  carol: "Silent Night, for Christmas and church",
+  newyear: "Auld Lang Syne with a midnight beat",
   piano: "slow romantic piano",
-  strings: "wide cinematic strings and piano",
+  strings: "Pachelbel's Canon in strings, for an aisle",
   musicbox: "a gentle music box",
-  bells: "winter bells and warm pads",
   lounge: "brushed jazz with electric piano and upright bass",
   pop: "bright claps and plucks, upbeat",
+  party: "a modern dance floor",
+  kids: "a toy band for small people",
+  patriot: "a proud march with strings and drums, for national days",
+  memorial: "very quiet piano and strings, for remembering",
+  none: "no music at all",
 } as const;
+
+/** A video on YouTube: its id, the song, and the film or artist. */
+export type Tube = { id: string; title: string; from: string };
 
 export const FORMATS = {
   "9:16": { w: 1080, h: 1920, label: "Story", use: "WhatsApp, Reels, Status" },
@@ -311,6 +354,8 @@ export type Card = {
   /** Data-URL narration, and the maker's own song in place of the built-in music. */
   voice?: string;
   song?: string;
+  /** A song on YouTube that guests can play from the card, in YouTube's own player. */
+  tube?: Tube;
 };
 
 export type TextKey = keyof Card["text"];
@@ -449,6 +494,13 @@ function places(list: unknown[]): PlaceShot[] {
   return [...out.values()];
 }
 
+/** Only the shape YouTube gives its videos gets through, so the player can't be pointed anywhere else. */
+function tube(v: unknown): Tube | undefined {
+  const x = obj(v);
+  if (typeof x.id !== "string" || !/^[\w-]{11}$/.test(x.id)) return undefined;
+  return { id: x.id, title: str(x.title, 80) || "Our song", from: str(x.from, 60) };
+}
+
 export function sanitizeCard(input: unknown, base: Card): Card {
   const c = obj(input);
   const t = obj(c.text);
@@ -498,6 +550,7 @@ export function sanitizeCard(input: unknown, base: Card): Card {
     backdrop: "backdrop" in c ? picture(c.backdrop) : base.backdrop,
     voice: "voice" in c ? media(c.voice, "audio") : base.voice,
     song: "song" in c ? media(c.song, "audio") : base.song,
+    tube: "tube" in c ? tube(c.tube) : base.tube,
   };
 }
 
@@ -538,4 +591,4 @@ export function monogramOf(title: string): string {
  * missing, so a card never picks up the base card's picture, voice or song. Cards saved
  * before there were designs all had gold lettering.
  */
-export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", place: [], moment: "none", backdrop: undefined, voice: undefined, song: undefined, ...obj(input) }, base);
+export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", place: [], moment: "none", backdrop: undefined, voice: undefined, song: undefined, tube: undefined, ...obj(input) }, base);

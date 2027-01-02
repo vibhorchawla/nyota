@@ -3,7 +3,7 @@
  * photographs and draws any instant of the film. `draw(ctx, t)` is a pure function
  * of time, so the live preview, the guest's screen and the MP4 match frame for frame.
  */
-import { barSeconds } from "../audio/music";
+import { beatOf } from "../audio/music";
 import { alpha, contrast, FORMATS, luminance, mix, parseDate, readable, type Card } from "../card";
 import { album, type Shot } from "../photos";
 import { buildAir } from "./air";
@@ -21,7 +21,7 @@ export type Scene = { kind: SceneKind; start: number; dur: number; n?: number };
 export type Timeline = { scenes: Scene[]; duration: number; opensAt: number; hold: number; rest: number; poster: number };
 
 export function timelineOf(card: Card): Timeline {
-  const bar = barSeconds(card.music);
+  const bar = beatOf(card.music);
   const snap = (want: number) => Math.max(1, Math.round(want / bar)) * bar;
   const { text } = card;
   const moments = album(card).moments.length;

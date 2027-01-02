@@ -8,7 +8,8 @@
  */
 import { monogramOf, type Card } from "./card";
 import { rules } from "./fill";
-import { templateById, type Template } from "./templates";
+import { soundsOfDesign, soundsOfOccasion, type Sounds } from "./sounds";
+import { TEMPLATES, templateById, type Template } from "./templates";
 
 export const KINDS = { festival: "Festivals", special: "Special days", wedding: "Weddings", puja: "Pujas & ceremonies", family: "Family", birthday: "Birthdays", party: "Work & parties" } as const;
 export type Kind = keyof typeof KINDS;
@@ -347,11 +348,12 @@ export function dressed(t: Template, x?: Festival): Template {
   const key = `${t.id} ${x.id}`;
   const had = DRESSED.get(key);
   if (had) return had;
+  const sounds = soundsOfOccasion(x.id, x.use[0]);
   const wear = (words: Partial<Card["text"]> & { title: string }, own: Pick<Template, "sign" | "about" | "ask">): Template => {
     const { sign, about, ask } = own;
     return {
       id: t.id, name: t.name, group: t.group, tags: t.tags, for: x.id, ...(sign && { sign }), ...(about && { about }), ...(ask && { ask }),
-      card: { ...t.card, occasion: x.name, rsvp: !["special", "festival"].includes(x.kind) || INVITING.test(words.message ?? ""), events: [], text: { ...t.card.text, ...words, monogram: words.title.includes("&") ? monogramOf(words.title) : Array.from(x.name)[0], ...(x.on && { date: longDate(x.on) }) } },
+      card: { ...t.card, occasion: x.name, music: sounds.music, tube: sounds.song, rsvp: !["special", "festival"].includes(x.kind) || INVITING.test(words.message ?? ""), events: [], text: { ...t.card.text, ...words, monogram: words.title.includes("&") ? monogramOf(words.title) : Array.from(x.name)[0], ...(x.on && { date: longDate(x.on) }) } },
     };
   };
   let made: Template;
@@ -372,6 +374,20 @@ export function dressed(t: Template, x?: Festival): Template {
   DRESSED.set(key, made);
   PICTURES.set(made.card, `for/${t.id}--${x.id}`);
   return made;
+}
+const HEARD = new Map<string, Sounds[]>();
+/** The tune and the songs that suit a card, whichever design it wears. */
+export function soundsFor(card: Pick<Card, "occasion" | "template" | "music">): Sounds | undefined {
+  const own = card.template ? templateById(card.template) : undefined;
+  if (own?.card.occasion === card.occasion) return soundsOfDesign(own.id);
+  if (!HEARD.size) {
+    const hear = (name: string, s: Sounds) => HEARD.set(name, [...(HEARD.get(name) ?? []), s]);
+    for (const x of FESTIVALS_INDEX) hear(x.say ? x.name : templateById(x.use[0])!.card.occasion, soundsOfOccasion(x.id, x.use[0]));
+    for (const t of TEMPLATES) hear(t.card.occasion, soundsOfDesign(t.id)!);
+  }
+  // "Wedding" is said of more than one kind: the tune tells a southern one from a northern one
+  const all = HEARD.get(card.occasion);
+  return all ? all.find((s) => s.music === card.music) ?? all[0] : own && soundsOfDesign(own.id);
 }
 /** The designs for an occasion, in its own words, best first. */
 export const designsOf = (x: Festival): Template[] => [...x.use, ...MORE.get(x.id)!].map((id) => dressed(templateById(id)!, x));

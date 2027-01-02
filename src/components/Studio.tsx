@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  DATES, FIRSTS, FONTS, FORMATS, FRAMES, lightCard, MAX_PHOTOS, monogramOf, MUSIC, NOTES, OPENERS, PARTICLES, restoreCard, sanitizeCard, SHOWS, TEXT_LIMITS, WORLDS,
+  DATES, FIRSTS, FONTS, FORMATS, FRAMES, lightCard, MAX_PHOTOS, monogramOf, NOTES, OPENERS, PARTICLES, restoreCard, sanitizeCard, SHOWS, TEXT_LIMITS, WORLDS,
   type Card, type Format, type Journey, type Palette, type TextKey, type World, MOMENTS, type Moment } from "@/lib/card";
 import { worldPalette } from "@/lib/composer";
 import { newDesign, newJourney } from "@/lib/journey";
@@ -18,6 +18,7 @@ import DesignPicker from "./DesignPicker";
 import Logo from "./Logo";
 import PhotoPicker from "./PhotoPicker";
 import SendDialog from "./SendDialog";
+import SoundPicker from "./SoundPicker";
 import Stage from "./Stage";
 
 type Abilities = { text: { id: string; label: string; model: string }[]; image: { id: string; label: string }[]; voice: boolean };
@@ -40,7 +41,6 @@ const NAMES: Record<string, string> = {
   petals: "Petals", marigold: "Marigold", confetti: "Confetti", sparks: "Sparks", hearts: "Hearts", stars: "Stars", leaves: "Leaves", bubbles: "Bubbles", none: "None",
   cusp: "Mughal", arch: "Arch", gothic: "Pointed", plate: "Plain", scallop: "Scallop",
   regal: "Regal", romance: "Romance", heritage: "Heritage", modern: "Modern", playful: "Playful", poster: "Poster",
-  raag: "Flute & tabla", santoor: "Santoor", dhol: "Dhol", oud: "Oud", piano: "Piano", strings: "Strings", musicbox: "Music box", bells: "Winter bells", lounge: "Jazz lounge", pop: "Upbeat pop",
   kite: "Kite", rakhi: "Rakhi", pot: "Dahi handi", flag: "Flag", pookalam: "Flower carpet", garland: "Marigold strings", twirl: "Garba twirl", embers: "Bonfire", bananaleaf: "Banana leaf", sunrise: "Sunrise", sieve: "Moon through the sieve", palmleaf: "Palm-leaf book", drum: "Dhol", panes: "Stained glass", duster: "Blackboard", aarti: "Aarti", bell: "Temple bell", bangles: "Glass bangles", coins: "Gold coins", eyes: "Open your eyes", tiles: "Star tiles", wheel: "Chariot wheel",
 };
 const FACE: Record<string, string> = { regal: "Cinzel", romance: "Great Vibes", heritage: "Yeseva One", modern: "Italiana", deco: "Limelight", playful: "Fredoka", poster: "Anek Latin Variable" };
@@ -63,7 +63,7 @@ function keepMedia(made: Card, was: Card, asked: string): Card {
     return { ...e, ...(old?.photo && { photo: old.photo }) };
   });
   const cover = was.backdrop && !isPhoto(was.backdrop) ? was.backdrop : made.backdrop ?? (same ? was.backdrop : undefined);
-  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, song: drop("songs?") ? undefined : was.song, backdrop: cover };
+  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, song: drop("songs?") ? undefined : was.song, tube: drop("songs?") ? undefined : was.tube, backdrop: cover };
 }
 /** Show our own wording for network failures and the server's wording for everything else. */
 const explain = (e: unknown, or: string) => (e instanceof Error && e.message && !/fetch|JSON|network/i.test(e.message) ? e.message : or);
@@ -93,6 +93,8 @@ export default function Studio({ first }: { first?: Card }) {
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const [sound, setSound] = useState(false);
+  /** A song on YouTube is playing in the panel, so the card keeps quiet. */
+  const [song, setSong] = useState(false);
   const [sending, setSending] = useState(false);
   const [scene, setScene] = useState("");
   /** Which picture is being chosen: the cover, or a function by number. */
@@ -442,8 +444,7 @@ export default function Studio({ first }: { first?: Card }) {
 
   const media = (
     <div className="look">
-      <Chips label="Music" set={MUSIC} value={card.music} onPick={(music) => { set({ music, song: undefined }); if (!st?.playing) player.current?.play(); }} />
-      {!sound && <p className="note">The preview plays silently. Use the sound button under it to hear the music.</p>}
+      <SoundPicker card={card} set={set} onSong={setSong} onHear={() => { setSound(true); if (!st?.playing) player.current?.play(); }} />
       <fieldset>
         <legend>Your own song</legend>
         <div className="row">
@@ -489,7 +490,7 @@ export default function Studio({ first }: { first?: Card }) {
       <section className="view" aria-label="Preview" style={{ background: `radial-gradient(circle at 50% 40%, ${card.palette.sky[1]}, ${card.palette.deep})` }}>
         <div className="screen">
           <div className="frame" data-busy={busy || undefined} style={{ "--ratio": size.w / size.h } as React.CSSProperties}>
-            <Stage ref={player} card={card} sound={sound} loop onState={setSt} label={`Preview of ${card.text.title}`} />
+            <Stage ref={player} card={card} sound={sound && !song} loop onState={setSt} label={`Preview of ${card.text.title}`} />
             {busy && <p className="busy" role="status">{busy}…</p>}
           </div>
         </div>
