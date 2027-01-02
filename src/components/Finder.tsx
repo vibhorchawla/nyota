@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Fragment, useDeferredValue, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { MOMENTS } from "@/lib/card";
 import { bestOf, comingUp, designsOf, FESTIVALS_INDEX, festivalById, longDate, shortDate, type Festival } from "@/lib/festivals";
 import { search, type Hit } from "@/lib/search";
 import { GROUPS, TEMPLATES, type Group, type Template } from "@/lib/templates";
 import { WAYS } from "@/lib/ways";
+import See from "./See";
 import Thumb from "./Thumb";
 
 /** What someone is looking at, kept by the page so it's all still there when they come back. */
@@ -24,11 +26,11 @@ const today = () => new Date().toDateString();
 const useToday = () => useSyncExternalStore(() => () => {}, today, () => "");
 
 type Item = { t: Template; x?: Festival; name: string; line: string };
-const inTheirWords = (t: Template) => (t.for ? `&for=${t.for}` : "");
+const makeIt = (t: Template) => `/create?template=${t.id}${t.for ? `&for=${t.for}` : ""}`;
 
 type Props = {
   find: Find; onFind: (f: Find) => void;
-  /** Choose a design here. Without it, cards open as a guest would see them. */
+  /** Choose a design here. Without it, choosing one leads to the page where cards are made. */
   onUse?: (t: Template) => void;
   /** Show only this many until someone searches. */
   limit?: number;
@@ -41,6 +43,8 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const typed = useDeferredValue(q);
   const now = useToday();
+  const router = useRouter();
+  const [seen, setSeen] = useState<{ list: Template[]; at: number } | null>(null);
   const soon = useMemo(() => (now ? comingUp(new Date(now), 9) : []), [now]);
   const [all, setAll] = useState(false);
   const found = useMemo(() => {
@@ -63,18 +67,21 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
   const browse = (limit ? MIXED : group === "All" ? MIXED : TEMPLATES).filter((t) => group === "All" || t.group === group);
   const cards = (list: Item[]) => (
     <ul className="grid">
-      {list.map(({ t, name, line }) => (
-        <li key={`${t.id} ${t.for ?? ""} ${name}`}>
-          {onUse ? (
-            <button className="choose" onClick={() => onUse(t)}><span className="stand"><Thumb id={t.id} card={t.card} width={360} /><i /></span><b>{name}</b><span>{line}</span></button>
-          ) : (
-            <>
-              <Link className="stand" href={`/demo/${t.id}${t.for ? `?for=${t.for}` : ""}`} aria-label={`Open the ${t.card.occasion} card: ${WAYS[t.card.opener]}`}><Thumb id={t.id} card={t.card} width={360} /><i /></Link>
-              <div><p><b>{name}</b><span>{line}</span></p><Link href={`/create?template=${t.id}${inTheirWords(t)}`} aria-label={`Use this ${t.card.occasion} design: ${WAYS[t.card.opener]}`}>Use it</Link></div>
-            </>
-          )}
-        </li>
-      ))}
+      {list.map(({ t, name, line }, i) => {
+        const see = () => setSeen({ list: list.map((x) => x.t), at: i });
+        const which = `${t.card.occasion} design: ${WAYS[t.card.opener]}`;
+        return (
+          <li key={`${t.id} ${t.for ?? ""} ${name}`}>
+            <Link className="stand" prefetch={false} tabIndex={-1} aria-hidden="true" href={`/demo/${t.id}${t.for ? `?for=${t.for}` : ""}`}
+              onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); see(); }}><Thumb id={t.id} card={t.card} width={360} /><i /></Link>
+            <p><b>{name}</b><span>{line}</span></p>
+            <div className="do">
+              <button className="btn gold small" aria-label={`See the ${which}`} onClick={see}>See it</button>
+              {onUse ? <button className="btn line small" aria-label={`Use this ${which}`} onClick={() => onUse(t)}>Use it</button> : <Link className="btn line small" href={makeIt(t)} aria-label={`Use this ${which}`}>Use it</Link>}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
   const more = (n: number) => n > shown && <p className="more-row"><button className="btn line" onClick={() => onFind({ ...find, shown: shown + PAGE })}>Show more</button></p>;
@@ -135,6 +142,7 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
           <div>{YEAR.map((m) => <section key={m.name}><h3>{m.name}</h3><ul>{m.days.map((x) => <li key={x.id}><button onClick={() => look(x.name)}><i>{+x.on!.slice(3)}</i>{x.name}</button></li>)}</ul></section>)}</div>
         </details>
       )}
+      {seen && <See {...seen} onMove={(at) => setSeen({ ...seen, at })} onClose={() => setSeen(null)} onUse={onUse ?? ((t) => router.push(makeIt(t)))} />}
     </div>
   );
 }

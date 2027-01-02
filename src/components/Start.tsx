@@ -186,7 +186,7 @@ export default function Start() {
         {step === "template" && (
           <>
             <h1 ref={top} tabIndex={-1}>What are you <em>celebrating?</em></h1>
-            <p className="lead">Search your festival or programme, choose a design, then add your details.</p>
+            <p className="lead">Search your festival or programme, see how a card opens, then make it yours.</p>
             <Finder find={find} onFind={setFind} onUse={use} year />
           </>
         )}

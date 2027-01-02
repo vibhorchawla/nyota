@@ -21,8 +21,8 @@ const HOW: Record<Opener, string> = {
 
 const ORDER = { note: ["note", "date", "shows"], date: ["date", "note", "shows"], shows: ["shows", "date", "note"] } as const;
 
-/** What someone sees when they open a card. `sample` shows the same thing without storing a reply. */
-export default function Guest({ id, card, to, sample }: { id: string; card: Card; to: string; sample?: { label: string; href?: string; onClick?: () => void } }) {
+/** What someone sees when they open a card. `sample` shows the same thing without storing a reply; without a label it is being looked at inside another page. */
+export default function Guest({ id, card, to, sample }: { id: string; card: Card; to: string; sample?: { label?: string; href?: string; onClick?: () => void } }) {
   const player = useRef<Player | null>(null);
   const front = useRef<HTMLElement>(null);
   const [st, setSt] = useState<PlayerState | null>(null);
@@ -39,6 +39,9 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
   const pics = useMemo(() => album(card), [card]);
   const opened = !!st && !st.waiting;
   const place = placeOf(card);
+  const inside = !!sample && !sample.label;
+  const primed = !!st?.ready;
+  useEffect(() => { if (inside && primed) parent.postMessage("nyota:ready", location.origin); }, [inside, primed]);
   useEffect(() => {
     document.documentElement.classList.toggle("sealed", !opened);
     return () => document.documentElement.classList.remove("sealed");
@@ -102,12 +105,12 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
         <Stage ref={player} card={card} width="fill" front gate sound={sound} onState={setSt}
           label={`${card.occasion} card: ${[t.title, t.subtitle, t.message, t.date, t.time, place].filter(Boolean).join(". ")}`} />
         {!opened && <button className="tap" disabled={!st?.ready} onClick={() => player.current?.open()}><span>{to && <small>For {to}</small>}{st?.ready ? HOW[card.opener] : "Getting your card ready"}</span></button>}
-        {st?.ended && <a className="cue" href="#story">Scroll to read on<i /></a>}
+        {st?.ended && <a className="cue" href="#story" onClick={inside ? (e) => { e.preventDefault(); document.getElementById("story")!.scrollIntoView(); } : undefined}>Scroll to read on<i /></a>}
       </section>
       <button className="hush" aria-pressed={sound} aria-label={sound ? "Turn sound off" : "Turn sound on"} onClick={() => setSound(!sound)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor" />{sound ? <path d="M15 9a4 4 0 0 1 0 6M17.500 6.500a8 8 0 0 1 0 11" /> : <path d="m15.500 9.500 5 5m0-5-5 5" />}</svg>
       </button>
-      {sample && (sample.href ? <Link className="use" href={sample.href}>{sample.label}</Link> : <button className="use" onClick={sample.onClick}>{sample.label}</button>)}
+      {sample?.label && (sample.href ? <Link className="use" href={sample.href}>{sample.label}</Link> : <button className="use" onClick={sample.onClick}>{sample.label}</button>)}
 
       {opened && <div className="story" id="story">
         <MomentScene card={card} />
@@ -135,7 +138,7 @@ export default function Guest({ id, card, to, sample }: { id: string; card: Card
               </form>
             )}
           </div>
-          <div className="bye">{t.signoff && <p>{t.signoff}</p>}<h2>{t.title}</h2><Link href="/">Made with Nyota</Link></div>
+          <div className="bye">{t.signoff && <p>{t.signoff}</p>}<h2>{t.title}</h2>{inside ? <span>Made with Nyota</span> : <Link href="/">Made with Nyota</Link>}</div>
         </Scene>
       </div>}
     </main>

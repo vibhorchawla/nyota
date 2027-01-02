@@ -24,6 +24,7 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 ## What's inside
 
 - **Search comes first** (`/create`, `/templates` and the home page): 203 festivals, pujas and programmes by any of their names, in English or Indian scripts, with typing slips forgiven. A state, a month, a look ("neon") or a colour works too. What's coming up is shown by date, with a calendar of the whole year (`src/lib/festivals.ts`, `src/lib/search.ts`).
+- **See it before you use it**: every design in the search opens as a live card, to tap and scroll as a guest would, with the results still underneath (`src/components/See.tsx`).
 - **Templates are the start**: pick one, add names, photos and the venue. You approve a storyboard of every scene, or ask for changes, before the studio opens.
 - **30 designs** for the names: marble, marigold petals, letterpress, instant photo, wet sand, small flames, playing card, frosted glass, marquee, brass plate, toy blocks, embroidery, magazine, foil balloons, neon, newspaper, rangoli, silk border, truck art, glazed tiles, cut paper and more (`src/lib/engine/designs.ts`, `designs-fest.ts`). Which ones suit which occasion is set in `src/lib/journey.ts`.
 - **100 templates** for festivals across India, weddings, pujas, family events, birthdays and work. A design can also be lent to another day of the same faith and mood, in that day's own words, so nearly every occasion offers a choice.

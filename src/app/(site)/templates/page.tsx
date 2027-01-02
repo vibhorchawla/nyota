@@ -5,7 +5,7 @@ export default function Templates() {
   return (
     <main className="page"><div className="wrap">
       <h1>Templates</h1>
-      <p className="lead">Search your festival or programme, then click a card to open it the way a guest would. The names, dates and photographs are samples you replace.</p>
+      <p className="lead">Search your festival or programme, and see any card the way a guest would before you use it. The names, dates and photographs are samples you replace.</p>
       <Gallery />
     </div></main>
   );

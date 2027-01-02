@@ -15,10 +15,10 @@ async function asked({ params, searchParams }: PageProps<"/demo/[id]">) {
 export async function generateMetadata(props: PageProps<"/demo/[id]">): Promise<Metadata> {
   return { title: (await asked(props))?.card.occasion ?? "Preview", robots: { index: false } };
 }
-/** A template, or the draft in this browser, exactly as a guest would meet it. */
+/** A template (`?see=1` inside the preview, which has buttons of its own), or the draft in this browser, exactly as a guest would meet it. */
 export default async function Demo(props: PageProps<"/demo/[id]">) {
   if ((await props.params).id === "draft") return <Draft />;
   const t = await asked(props);
   if (!t) notFound();
-  return <Guest id={t.id} card={t.card} to="" sample={{ href: `/create?template=${t.id}${t.for ? `&for=${t.for}` : ""}`, label: "Use this design" }} />;
+  return <Guest id={t.id} card={t.card} to="" sample={(await props.searchParams).see ? {} : { href: `/create?template=${t.id}${t.for ? `&for=${t.for}` : ""}`, label: "Use this design" }} />;
 }

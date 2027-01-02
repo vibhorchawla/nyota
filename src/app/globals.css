@@ -237,7 +237,7 @@ input[type="number"] { border: 1.5px solid #cbb9d2; border-radius: 12px; min-hei
 .yes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .yes button { min-height: 50px; border: 1.5px solid currentColor; border-radius: 4px; background: none; }
 .yes [aria-pressed="true"], .letter .send-it { background: var(--paper-ink); color: var(--paper); } .letter .send-it { border-radius: 4px; }
 .letter .note { color: inherit; margin: 0; text-align: center; } .thanks { font-size: 1.25rem; font-weight: 600; text-align: center; }
-.bye { text-align: center; } .bye p { font-family: var(--script), "Tiro Devanagari Hindi", "Amiri", cursive; font-weight: 400; font-size: calc(clamp(1.7rem, 5vw, 2.5rem) * var(--script-size)); line-height: 1.25; } .bye h2 { margin: 8px 0 34px; } .bye a { font: 400 1rem "Anek Latin Variable", system-ui, sans-serif; }
+.bye { text-align: center; } .bye p { font-family: var(--script), "Tiro Devanagari Hindi", "Amiri", cursive; font-weight: 400; font-size: calc(clamp(1.7rem, 5vw, 2.5rem) * var(--script-size)); line-height: 1.25; } .bye h2 { margin: 8px 0 34px; } .bye a, .bye > span { font: 400 1rem "Anek Latin Variable", system-ui, sans-serif; }
 
 .mine { display: grid; gap: 40px; margin-top: 44px; } .mine > li { display: grid; grid-template-columns: 170px 1fr; gap: 28px; } .mine .thumb { border-radius: var(--r); } .mine h2 { font-size: 1.9rem; margin-bottom: 14px; }
 .tally { margin: 18px 0 8px; font-size: 1.15rem; } .replies li { padding: 12px 0; border-top: 1px solid var(--line); } .replies span { margin-left: 12px; color: var(--soft); }
