@@ -47,6 +47,7 @@ export default function AuthForm({ mode, next, google, error = "" }: { mode: "lo
       </form>
       {mode === "connect" ? <p className="swap">Don&apos;t know the password? <button type="button" disabled={busy} onClick={() => send({ forgot: true })}>Use only Google from now on</button></p>
         : isNew ? <p className="swap">Already have an account? <Link href={`/login${q}`}>Log in</Link></p> : <p className="swap">New here? <Link href={`/signup${q}`}>Sign up</Link></p>}
+      <p className="agree"><Link href="/privacy">How we use your information</Link></p>
     </div>
   );
 }
