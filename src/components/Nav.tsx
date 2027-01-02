@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { me, type Me } from "@/lib/account";
 import Logo from "./Logo";
 
-const LINKS = [["/templates", "Templates"], ["/#how", "How it works"], ["/#openings", "Openings"], ["/my", "My cards"]] as const;
+const LINKS = [["/templates", "Templates"], ["/pricing", "Pricing"], ["/#how", "How it works"], ["/#openings", "Openings"], ["/my", "My cards"]] as const;
 
 export default function Nav() {
   const path = usePathname();

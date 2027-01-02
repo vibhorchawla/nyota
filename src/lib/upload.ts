@@ -43,7 +43,7 @@ const sent = new Map<string, string>();
 /** Create or update a card's link. A new link that can't be finished is taken down again. */
 export async function publishCard(card: Card, owner: Keys | null, poster?: string): Promise<Keys> {
   const blank = await swapMedia(card, async () => "");
-  const at: Keys = owner ?? (await call("/api/cards", "POST", "", { card: blank, poster }));
+  const at: Keys = owner ?? (await call("/api/cards", "POST", "", { card: blank, poster, more: true }));
   try {
     const jobs = new Map<string, Promise<string>>();
     // one at a time keeps a phone's connection from choking on several large files
@@ -66,10 +66,10 @@ export async function publishCard(card: Card, owner: Keys | null, poster?: strin
       return job;
     };
     const linked = await swapMedia(card, upload);
-    if (owner || jobs.size) await call(`/api/cards/${at.id}`, "PUT", at.key, { card: linked, poster });
+    await call(`/api/cards/${at.id}`, "PUT", at.key, { card: linked, poster });
     return at;
   } catch (e) {
-    if (!owner) await call(`/api/cards/${at.id}`, "DELETE", at.key).catch(() => {});
+    if (!owner) await call(`/api/cards/${at.id}?unfinished`, "DELETE", at.key).catch(() => {});
     throw e;
   }
 }

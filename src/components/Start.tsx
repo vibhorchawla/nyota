@@ -14,6 +14,7 @@ import { WAYS } from "@/lib/ways";
 import Finder, { FIRST } from "./Finder";
 import Logo from "./Logo";
 import Screening from "./Screening";
+import { takeBack } from "@/lib/pay";
 import SendPanel from "./SendPanel";
 import SoundPicker from "./SoundPicker";
 import Storyboard from "./Storyboard";
@@ -70,6 +71,24 @@ export default function Start() {
       const want = q.get("q")?.slice(0, 80);
       if (want) setFind({ ...FIRST, q: want });
       setDraft(!!loadDraft());
+      // back from logging in, with the card that was put aside
+      if (q.has("send")) {
+        history.replaceState(null, "", "/create");
+        void takeBack().then((a) => {
+          if (!a) return;
+          setCard(a.card);
+          const was = templateById(a.template ?? null);
+          if (!was || !a.facts) return setStep("studio");
+          setTemplate(dressed(was, festivalById(a.day ?? null)));
+          setFacts(a.facts);
+          from.current = a.facts;
+          setPhotos(a.photos ?? []);
+          setPlace(a.place ?? []);
+          setSound(a.sound ?? {});
+          setStep("send");
+        });
+        return;
+      }
       if (t) {
         setTemplate(t);
         setStep("details");
@@ -280,7 +299,7 @@ export default function Start() {
             <div className="ready">
               <h1 ref={top} tabIndex={-1}>It&apos;s <em>ready</em></h1>
               <p className="lead">Watch it once with the sound on, then send it.</p>
-              <SendPanel card={card} owner={owner} onOwner={setOwner} onBusy={() => film.current?.pause()} />
+              <SendPanel card={card} aside={{ facts, photos, place, sound, template: template?.id, day: template?.for }} owner={owner} onOwner={setOwner} onBusy={() => film.current?.pause()} />
               <div className="again"><button onClick={() => go("plan")}>Make a change</button><button onClick={() => { film.current?.pause(); savePreview(card); window.open("/demo/draft", "_blank"); }}>Try opening it full screen</button></div>
             </div>
           </div>

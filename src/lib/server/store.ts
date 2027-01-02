@@ -10,8 +10,8 @@ import { mediaRef, type Card } from "../card";
  * Upstash integration names them KV_REST_API_*, so those work too.
  */
 export type Reply = { name: string; coming: "yes" | "no" | "maybe"; guests: number; wish: string; at: number };
-/** `user` is the account that keeps the card, if its maker has one. */
-export type Published = { id: string; card: Card; at: number; owner: string; user?: string };
+/** `user` is the account that keeps the card, if its maker has one. A `draft` is still being uploaded: it can't be opened and hasn't been counted or paid for. */
+export type Published = { id: string; card: Card; at: number; owner: string; user?: string; draft?: true };
 
 interface Store {
   get(key: string): Promise<string | null>;
@@ -109,10 +109,10 @@ export async function getCard(id: string): Promise<Published | null> {
   return raw ? (JSON.parse(raw) as Published) : null;
 }
 /** The owner key is shown once, to the maker's browser; only its hash is stored. */
-export async function createCard(card: Card, user?: string): Promise<{ id: string; key: string }> {
+export async function createCard(card: Card, user?: string, draft?: boolean): Promise<{ id: string; key: string }> {
   const id = newId();
   const key = randomBytes(18).toString("base64url");
-  await store().set(`card_${id}`, JSON.stringify({ id, card: ownFiles(id, card), at: Date.now(), owner: hash(key), ...(user && { user }) } satisfies Published));
+  await store().set(`card_${id}`, JSON.stringify({ id, card: ownFiles(id, card), at: Date.now(), owner: hash(key), ...(user && { user }), ...(draft && { draft: true as const }) } satisfies Published));
   if (user) await store().push(`cards_${user}`, id);
   return { id, key };
 }
@@ -130,7 +130,7 @@ export async function claimCard(id: string, key: string, user: string) {
 /** An account's cards, newest first. Deleted ones drop out here. */
 export async function cardsOf(user: string): Promise<Published[]> {
   const ids = [...new Set(await store().list(`cards_${user}`))].reverse().slice(0, 100);
-  return (await Promise.all(ids.map(getCard))).filter((p): p is Published => p?.user === user).sort((a, b) => b.at - a.at);
+  return (await Promise.all(ids.map(getCard))).filter((p): p is Published => p?.user === user && !p.draft).sort((a, b) => b.at - a.at);
 }
 /** The files a card uses. Only its own: a card can't point at, or later delete, someone else's. */
 const filesOf = (id: string, card: Card) =>
