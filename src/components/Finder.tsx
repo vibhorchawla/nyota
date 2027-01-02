@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Fragment, useDeferredValue, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { MAKE } from "@/lib/account";
 import { MOMENTS } from "@/lib/card";
 import { bestOf, comingUp, designsOf, FESTIVALS_INDEX, festivalById, longDate, shortDate, type Festival } from "@/lib/festivals";
 import { search, type Hit } from "@/lib/search";
@@ -43,7 +43,6 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const typed = useDeferredValue(q);
   const now = useToday();
-  const router = useRouter();
   const [seen, setSeen] = useState<{ list: Template[]; at: number } | null>(null);
   const soon = useMemo(() => (now ? comingUp(new Date(now), 9) : []), [now]);
   const [all, setAll] = useState(false);
@@ -142,7 +141,7 @@ export default function Finder({ find, onFind, onUse, limit, year }: Props) {
           <div>{YEAR.map((m) => <section key={m.name}><h3>{m.name}</h3><ul>{m.days.map((x) => <li key={x.id}><button onClick={() => look(x.name)}><i>{+x.on!.slice(3)}</i>{x.name}</button></li>)}</ul></section>)}</div>
         </details>
       )}
-      {seen && <See {...seen} onMove={(at) => setSeen({ ...seen, at })} onClose={() => setSeen(null)} onUse={onUse ?? ((t) => router.push(makeIt(t)))} />}
+      {seen && <See {...seen} onMove={(at) => setSeen({ ...seen, at })} onClose={() => setSeen(null)} onUse={onUse ?? ((t) => dispatchEvent(new CustomEvent(MAKE, { detail: makeIt(t) })))} />}
     </div>
   );
 }

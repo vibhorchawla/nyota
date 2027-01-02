@@ -1,6 +1,8 @@
 import { forget, myCards, type Mine } from "./mine";
 
 export type Me = { name: string; email: string };
+/** Sent to start a card from something that isn't a link to /create; its detail is where to go. */
+export const MAKE = "nyota:make";
 let asked: Promise<Me | null> | undefined;
 /** Who is logged in, asked once a page. */
 export const me = () => (asked ??= fetch("/api/auth/me").then(async (r) => (r.ok ? (await r.json()).user : null)).catch(() => null));

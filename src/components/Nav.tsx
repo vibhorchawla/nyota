@@ -17,8 +17,8 @@ export default function Nav() {
       <Logo />
       <nav id="menu" aria-label="Main">
         {LINKS.map(([href, name]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setOpen(false)}>{name}</Link>)}
-        {who === null && <span className="enter"><Link href="/login" aria-current={path === "/login" ? "page" : undefined} onClick={() => setOpen(false)}>Log in</Link><Link className="join" href="/signup" aria-current={path === "/signup" ? "page" : undefined} onClick={() => setOpen(false)}>Sign up</Link></span>}
-        {who && <span className="enter"><Link href="/my" title={who.email} onClick={() => setOpen(false)}><i aria-hidden="true">{[...who.name][0]?.toUpperCase()}</i>{who.name.split(" ")[0]}</Link></span>}
+        {who === null && ([["/login", "Log in"], ["/signup", "Sign up"]] as const).map(([href, name]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setOpen(false)}>{name}</Link>)}
+        {who && <Link href="/my" title={`Logged in as ${who.email}`} onClick={() => setOpen(false)}>{who.name.split(" ")[0]}</Link>}
       </nav>
       <Link className="btn gold small" href="/create">Make a card</Link>
       <button className="burger" aria-expanded={open} aria-controls="menu" aria-label="Menu" onClick={() => setOpen(!open)}><i /><i /></button>

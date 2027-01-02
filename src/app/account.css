@@ -1,7 +1,6 @@
 /* log in, sign up and whose cards these are */
 .nav { width: min(1060px, 100% - 32px); }
-.enter { display: flex; gap: 4px; margin-left: 10px; padding-left: 14px; border-left: 1px solid rgb(255 255 255 / .2); } .enter a { white-space: nowrap; display: flex; align-items: center; gap: 8px; } .nav nav .join { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .4); color: #fff; }
-.enter i { width: 26px; height: 26px; margin: -3px 0 -3px -6px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--plum); font-style: normal; font-weight: 700; font-size: .95rem; }
+.nav nav a { white-space: nowrap; }
 .auth { width: min(460px, 100% - 32px); margin: 0 auto; padding: clamp(26px, 5vw, 44px); border-radius: 28px; background: #fff; box-shadow: 0 2px 0 #fff, 0 7px 0 #d9c9e2, 0 40px 60px -26px rgb(50 5 40 / .45); }
 .auth h1 { font-size: clamp(2.4rem, 6vw, 3.2rem); } .auth > p { margin: 10px 0 22px; color: var(--soft); } .auth > .problem { color: #8f0a2a; }
 .auth form { display: grid; gap: 18px; } .auth label { font-weight: 600; display: block; } .auth label small { display: block; margin-top: 5px; font-weight: 400; color: var(--soft); } .auth input { display: block; margin-top: 6px; min-height: 52px; font-weight: 400; }
@@ -14,7 +13,13 @@ input[type="email"], input[type="password"] { border: 1.5px solid #d3c4da; borde
 @media (max-width: 1000px) {
   .burger { display: block; } .nav > .btn { margin-left: auto; }
   .nav nav { display: none; position: absolute; top: calc(100% + 8px); left: 0; right: 0; margin: 0; flex-direction: column; background: var(--plum); border-radius: 24px; padding: 12px; } .nav[data-open] nav { display: flex; } .nav nav a { padding: 13px 16px; }
-  .enter { margin: 6px 0 0; padding: 12px 0 0; border-left: 0; border-top: 1px solid rgb(255 255 255 / .2); } .enter a { flex: 1; } .nav nav .join { justify-content: center; } .enter i { margin-left: 0; }
 }
 .prose h2 { font-size: 1.5rem; margin: 38px 0 8px; } .prose p:not(.lead) { max-width: 68ch; margin: 0 0 12px; } .prose a { color: var(--rani); font-weight: 600; overflow-wrap: anywhere; }
 .agree { margin: 14px 0 0; text-align: center; font-size: .9rem; } .agree a { color: var(--rani); }
+/* the popup over "Make a card" */
+.gate { width: min(460px, 100% - 24px); padding: 0; } .gate-in { padding: 26px clamp(22px, 5vw, 34px) 0; } .gate h2 { margin-bottom: 6px; } .gate-why { margin: 0 0 16px; color: var(--soft); }
+.auth.bare { width: auto; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; } .auth.bare .or { margin: 16px 0 10px; } .auth.bare form { gap: 11px; } .auth.bare .agree { margin: 12px 0 6px; } .auth.bare input { min-height: 48px; }
+.which { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 16px; padding: 4px; border-radius: 99px; background: #efe6f3; box-shadow: var(--hollow); }
+.which button { min-height: 44px; border: 0; border-radius: 99px; background: none; font-weight: 600; color: var(--soft); cursor: pointer; } .which button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgb(50 5 40 / .2); }
+/* always in sight, however short the screen */
+.gate-skip { position: sticky; z-index: 1; bottom: 0; display: block; width: 100%; min-height: 54px; padding: 0 12px 4px; border: 0; background: #fff; box-shadow: 0 -12px 12px -4px #fff; color: var(--rani); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
