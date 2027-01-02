@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { MUSIC, type Card, type Music, type Tube } from "@/lib/card";
 import { tuneUrl } from "@/lib/audio/music";
 import { soundsFor } from "@/lib/festivals";
@@ -48,13 +48,20 @@ export default function SoundPicker({ card, set, onHear, onWith }: Props) {
     // a main line that was moved by hand is kept
     if (card.tube?.id !== s.id || card.song) set({ tube: { ...s, opens: true }, song: undefined, songAt: undefined, songName: undefined });
   };
+  const picked = card.song ? undefined : card.tube;
+  // the player opens under the song that was tapped, so it is always in view
   const record = (s: Tube) => (
-    <button key={s.id} type="button" className="tune record" aria-pressed={!card.song && card.tube?.id === s.id} onClick={() => sing(s)}>
-      <i aria-hidden="true"><Note /></i><span><b>{s.title}</b><small>{s.from}</small></span>
-    </button>
+    <Fragment key={s.id}>
+      <button type="button" className="tune record" aria-pressed={picked?.id === s.id} onClick={() => sing(s)}>
+        <i aria-hidden="true"><Note /></i><span><b>{s.title}</b><small>{s.from}</small></span>
+      </button>
+      {picked?.id === s.id && <SongPreview key={taps} tube={picked} autoplay={taps > 0} onMark={(at) => set({ tube: { ...picked, at } })} onRemove={() => set({ tube: undefined })} />}
+    </Fragment>
   );
-  const ofDay = new Set(suits?.songs.map((s) => s.id));
-  const others = Object.entries(SONGS as Record<string, Tube>).filter(([, s]) => !ofDay.has(s.id));
+  // every song, those that suit the day first
+  const ofDay = suits?.songs.map((s) => s.id) ?? [];
+  const rank = (s: Tube) => (ofDay.includes(s.id) ? ofDay.indexOf(s.id) : ofDay.length);
+  const all = Object.entries(SONGS as Record<string, Tube>).sort(([, a], [, b]) => rank(a) - rank(b));
   const best = suits?.music ?? "none";
   const near = (TUNES.find(([, set]) => best in set)?.[1] ?? {}) as Partial<Record<Music, string>>;
   const few = [...new Set([best, card.music, ...(Object.keys(near) as Music[])])].filter((k) => k !== "none").slice(0, 6);
@@ -67,14 +74,11 @@ export default function SoundPicker({ card, set, onHear, onWith }: Props) {
   return (
     <div className="songs">
       {!isSolemn(card) && <section className="day-songs">
-        <h3>{suits?.songs.length ? "Songs for this day" : "Bollywood and Punjabi songs"}</h3>
         <p className="note">Tap a song to hear its main line. It plays as your card opens.</p>
-        {card.tube && !card.song && <SongPreview key={`${card.tube.id} ${taps}`} tube={card.tube} autoplay={taps > 0} onMark={(at) => set({ tube: { ...card.tube!, at } })} onRemove={() => set({ tube: undefined })} />}
-        {!!suits?.songs.length && <div className="tune-list">{suits.songs.map(record)}</div>}
-        {([["Punjabi", true], ["Bollywood and more", false]] as const).map(([name, punjabi]) => <details className="tunes" key={name}>
-          <summary>{suits?.songs.length ? "More" : "See"} {punjabi ? "Punjabi songs" : "Bollywood songs"}</summary>
-          <div className="tune-list">{others.filter(([k]) => PUNJABI.has(k) === punjabi).map(([, s]) => record(s))}</div>
-        </details>)}
+        {([["Bollywood songs", false], ["Punjabi songs", true]] as const).map(([name, punjabi]) => <div key={name}>
+          <h3>{name}</h3>
+          <div className="tune-list">{all.filter(([k]) => PUNJABI.has(k) === punjabi).map(([, s]) => record(s))}</div>
+        </div>)}
         {card.tube && !card.song && <p className="note">It plays through YouTube, so its album cover shows in a small square on the card. YouTube may play an ad first. If the song can&apos;t start, your card opens with our tune.</p>}
       </section>}
       <section className="add-song" data-on={card.song ? true : undefined}>

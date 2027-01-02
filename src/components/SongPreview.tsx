@@ -10,6 +10,8 @@ export default function SongPreview({ tube, autoplay, onMark, onRemove }: { tube
   const [live, setLive] = useState(false);
   const [lost, setLost] = useState(false);
   const time = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (autoplay) box.current?.scrollIntoView({ block: "center" }); }, [autoplay]);
   useEffect(() => {
     let state = -1;
     const hear = (e: MessageEvent) => {
@@ -30,7 +32,7 @@ export default function SongPreview({ tube, autoplay, onMark, onRemove }: { tube
     tell(frame.current, "playVideo");
   };
   return (
-    <div className="now">
+    <div className="now" ref={box}>
       <iframe ref={frame} title={`${tube.title} on YouTube`} allow={ALLOW} referrerPolicy="strict-origin-when-cross-origin" src={src} onLoad={() => listen(frame.current)} />
       <div>
         <p className="now-name"><b>{tube.title}</b><span>{tube.from}</span></p>
