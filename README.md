@@ -25,7 +25,7 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 
 - **Search comes first** (`/create`, `/templates` and the home page): 203 festivals, pujas and programmes by any of their names, in English or Indian scripts, with typing slips forgiven. A state, a month, a look ("neon") or a colour works too. What's coming up is shown by date, with a calendar of the whole year (`src/lib/festivals.ts`, `src/lib/search.ts`).
 - **See it before you use it**: every design in the search opens as a live card, to tap and scroll as a guest would, with the results still underneath (`src/components/See.tsx`).
-- **Templates are the start**: pick one, add names, photos and the venue. You approve a storyboard of every scene, or ask for changes, before the studio opens.
+- **Templates are the start**: pick one, fill in the details, choose the song, check every scene, watch the finished video, then send it. The full editor is one link away.
 - **30 designs** for the names: marble, marigold petals, letterpress, instant photo, wet sand, small flames, playing card, frosted glass, marquee, brass plate, toy blocks, embroidery, magazine, foil balloons, neon, newspaper, rangoli, silk border, truck art, glazed tiles, cut paper and more (`src/lib/engine/designs.ts`, `designs-fest.ts`). Which ones suit which occasion is set in `src/lib/journey.ts`.
 - **100 templates** for festivals across India, weddings, pujas, family events, birthdays and work. A design can also be lent to another day of the same faith and mood, in that day's own words, so nearly every occasion offers a choice.
 - **37 openings**: carved doors, wax seal, butter pot, glass bangles, bonfire, marigold strings, kite, rakhi, dhol, banana leaf, flower carpet, stained glass, moon through a sieve and more (`src/lib/ways.ts` names them all).
@@ -34,8 +34,7 @@ Open http://localhost:3000. It works with no keys: a built-in, rule-based design
 - **A different path through every card**: 7 ways to reach the note, 9 to find the date, 5 to lay out functions or photos, in 3 orders. Each template has its own combination, and each prompt gets a fresh draw from what suits the occasion (`src/lib/journey.ts`). Memorials only get quiet ones.
 - **173 library photographs in 13 scenes**, drawn afresh for each new card and then fixed by its `seed`, so a sent card always looks the same. A card's own photos come first. Gaps are filled by meaning: the venue's picture from its name, the note's from its words, each function's from what it is, and nothing from another faith (`src/lib/photos.ts`). The library can be searched, and every picture can be swapped.
 - **49 tunes of our own**, one for each kind of day (shehnai, garba, kuthu, dhak, qawwali, lofi and more), which start when a guest opens the card, and 7 lettering sets.
-- **Three ways to open with music:** our tune, the main line of a film song, or your own file (we find its best part, and you can slide it). The main line lands as the names appear. A film song's `at` in `src/lib/sounds.ts` is where that line begins in that upload; songs without one ask the maker to mark it.
-- **58 film and folk songs** matched to their festivals. They play from the label's own upload in YouTube's player, after a tap; no recording is copied into the site.
+- **A song on every card:** our tune for the day, or a song the maker adds from their own files. We find its main line, and it lands as the names appear. `src/lib/sounds.ts` also names popular songs for each day, as suggestions only.
 - **Studio**: chat-style changes, hand editing, up to six photos, a picture for each function, Surprise me, Shuffle library photos, your own song, recorded voice, undo, three sizes.
 - **MP4 export** at 1080 px and 30 fps, encoded on the visitor's device with WebCodecs.
 - **Guest page**: tap to open, then the card's own reveals by touch (each also has a plain button), countdown, map, calendar file, RSVP, personalised links (`?to=The Sharma family`), link preview image. `/demo/<template>` shows any template this way.
@@ -67,7 +66,7 @@ One JSON document, `Card` in `src/lib/card.ts`, describes a card. Models, templa
 | Path | Role |
 | --- | --- |
 | `src/lib/engine/` | The film. `draw(ctx, t)` depends only on time, so preview, guest page and MP4 match |
-| `src/lib/sounds.ts` | Which tune and which songs belong to each template and occasion |
+| `src/lib/sounds.ts` | Which tune each template and occasion plays, and which songs to suggest |
 | `src/lib/audio/` | Plays a tune under a card, and mixes it into the MP4 |
 | `scripts/music/` | The instruments and the scores. `npm run music` (or `npm run music -- raag holi`) records them into `public/music`; it needs Microsoft Edge on Windows |
 | `src/lib/composer.ts` | Built-in designer |

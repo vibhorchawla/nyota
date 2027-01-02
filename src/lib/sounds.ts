@@ -1,10 +1,9 @@
 /**
  * What every design and every occasion sounds like: a tune of our own, which
  * plays from the moment the card is opened, and the film songs people really
- * play on that day. The songs belong to their labels, so only the address of
- * the label's own upload is kept and YouTube's player does the playing.
+ * play on that day, as suggestions for makers who have a copy of their own.
  */
-import type { Music, Tube } from "./card";
+import type { Music } from "./card";
 
 /** Groups for the sound picker, in the order they are shown. */
 export const TUNES: [string, Partial<Record<Music, string>>][] = [
@@ -19,69 +18,69 @@ export const TUNES: [string, Partial<Record<Music, string>>][] = [
 ];
 export const TUNE_NAMES = Object.assign({}, ...TUNES.map(([, t]) => t)) as Record<Music, string>;
 
-/** `at` is the second the main line begins in this very upload, checked against timings of the same recording. */
-const song = (id: string, name: string, from: string, at?: number): Tube => ({ id, title: name, from, ...(at !== undefined && { at }) });
-/** Each one is the label's or the artist's own upload, and allows playing on other sites. */
+/** A song people play on the day. We only suggest it: the recording belongs to its label, so makers add their own copy. */
+export type Song = { title: string; from: string };
+const song = (title: string, from: string): Song => ({ title, from });
 export const SONGS = {
-  din: song("0_jqfezGhjI", "Din Shagna Da", "Phillauri"),
-  london: song("crrHSFnM3ic", "London Thumakda", "Queen", 47),
-  gallan: song("T577v-kISIU", "Gallan Goodiyaan", "Dil Dhadakne Do", 55.2),
-  nachde: song("JCXKE3WrwEo", "Nachde Ne Saare", "Baar Baar Dekho", 39.1),
-  chashma: song("k4yXQkG2s1E", "Kala Chashma", "Baar Baar Dekho", 36.2),
-  ranjha: song("V7LwfY5U5WI", "Ranjha", "Shershaah", 35.4),
-  raataan: song("Dm6YRJHy64c", "Raataan Lambiyan", "Shershaah", 58.5),
-  kesariya: song("BddP6PYo2gs", "Kesariya", "Brahmāstra", 49.4),
-  apna: song("ElZfdU54Cp8", "Apna Bana Le", "Bhediya", 59.2),
-  tumhiho: song("Umqb9KENgmk", "Tum Hi Ho", "Aashiqui 2", 48.2),
-  dilruba: song("cw-Jnb6IIEA", "Dilruba Dilnasheen", "Rito Riba", 49.7),
-  arz: song("-BJt4fCAtZE", "Arz Kiya Hai", "Anuv Jain, Coke Studio Bharat", 52.4),
-  sama: song("OCg6BWlAXSw", "Samajavaragamana", "Ala Vaikunthapurramuloo", 71.6),
-  navrai: song("hEHNef66HT0", "Navrai Majhi", "English Vinglish"),
-  zingaat: song("2gcsgfzqN8k", "Zingaat", "Sairat", 58.7),
-  genda: song("3ZXSnAHaBME", "Genda Phool", "Delhi-6", 21.4),
-  mehndi: song("lnpedShlaDs", "Mehndi Laga Ke Rakhna", "Dilwale Dulhania Le Jayenge", 6.2),
-  kabira: song("gmoucRvDfIk", "Kabira", "Yeh Jawaani Hai Deewani", 47.4),
-  ilahi: song("fdubeMFwuGs", "Ilahi", "Yeh Jawaani Hai Deewani", 43.1),
-  k3g: song("4ry8Yjs_Ogg", "Kabhi Khushi Kabhie Gham", "Kabhi Khushi Kabhie Gham", 4.6),
-  bole: song("IBvg3WeqP1U", "Bole Chudiyan", "Kabhi Khushi Kabhie Gham", 41.6),
-  balam: song("q8XvnGedq-U", "Balam Pichkari", "Yeh Jawaani Hai Deewani", 72.9),
-  rang: song("ODUcEzD25nw", "Rang Barse", "Silsila", 61),
-  lodi: song("BQE3BPCeuQU", "Lodi", "Veer-Zaara"),
-  aisa: song("FK2d8GDac3A", "Aisa Des Hai Mera", "Veer-Zaara", 68.8),
-  udi: song("RrLt2xv6jWw", "Udi Udi Jaye", "Raees", 19.7),
-  vaathi: song("fRD_3vJagxk", "Vaathi Coming", "Master", 24.9),
-  mutta: song("jZEA2mMwL1k", "Mutta Kalakki", "Youth", 34.5),
-  nahor: song("KwzSN77dwQ4", "Nahor", "Zubeen Garg"),
-  onam: song("9p_GThjFpn8", "Thiruvaavaniraavu", "Jacobinte Swargarajyam", 12),
-  deva: song("XmS9GTQuAhs", "Deva Shree Ganesha", "Agneepath", 20.7),
-  govinda: song("r3w98WHX_ow", "Go Go Govinda", "OMG: Oh My God!", 8.3),
-  dhaagon: song("FQCxZrSHzJc", "Dhaagon Se Baandhaa", "Raksha Bandhan", 89.7),
-  chogada: song("d4OGZZ0EsAI", "Chogada", "Loveyatri", 45.4),
-  nagada: song("3X7x4Ye-tqo", "Nagada Sang Dhol", "Goliyon Ki Raasleela Ram-Leela", 31.1),
-  dhaker: song("Xy5S9j4lTaE", "Dhaker Taley", "Poran Jai Jolia Re"),
-  ghoomar: song("CU1tFtk_NFY", "Ghoomar", "Padmaavat"),
-  chhath: song("9Ijd_PGkg8c", "Pahile Pahil Chhathi Maiya", "Sharda Sinha"),
-  namo: song("dx4Teh-nv3A", "Namo Namo", "Kedarnath"),
-  chalisa: song("AETFvQonfV8", "Shree Hanuman Chalisa", "Hariharan", 51),
-  ramsiya: song("u_HxDGOv_gM", "Ram Siya Ram", "Adipurush", 45.3),
-  onkar: song("-AHJUESLmgM", "Ik Onkar", "Rang De Basanti"),
-  kunfaya: song("T94PHkuydcw", "Kun Faya Kun", "Rockstar", 87.3),
-  khwaja: song("sMICi5p7d-E", "Khwaja Mere Khwaja", "Jodhaa Akbar", 103.7),
-  aajki: song("x4UjdNUjwoQ", "Aaj Ki Party", "Bajrangi Bhaijaan"),
-  party: song("WUaOxeRFrJ8", "Abhi Toh Party Shuru Hui Hai", "Khoobsurat", 53.7),
-  pathaan: song("YxWlaYCA8MU", "Jhoome Jo Pathaan", "Pathaan", 73.4),
-  bday: song("i2ceSzs2y4Q", "Happy B'day", "ABCD 2"),
-  bum: song("051eI28XUnU", "Bum Bum Bole", "Taare Zameen Par"),
-  maa: song("-PlticinWFg", "Maa", "Taare Zameen Par", 76.4),
-  papa: song("dTZIa4BnpGE", "Papa Meri Jaan", "Animal", 53.3),
-  badal: song("DmsOinqrPvQ", "Badal Pe Paon Hain", "Chak De! India", 51.7),
-  patakha: song("8HDTS80dlr4", "Patakha Guddi", "Highway"),
-  chakde: song("OQVU_cJdxxU", "Chak De! India", "Chak De! India", 54.1),
-  dosti: song("T6Cie280Dq8", "Yeh Dosti Hum Nahi Todenge", "Sholay", 43),
-  ghar: song("NySx6fmKipk", "Yeh Tera Ghar Yeh Mera Ghar", "Saath Saath"),
-  salaam: song("jDn2bn7_YSM", "Maa Tujhe Salaam", "A. R. Rahman, Vande Mataram"),
-  mitti: song("wF_B_aagLfI", "Teri Mitti", "Kesari", 86.1),
-} satisfies Record<string, Tube>;
+  din: song("Din Shagna Da", "Phillauri"),
+  london: song("London Thumakda", "Queen"),
+  gallan: song("Gallan Goodiyaan", "Dil Dhadakne Do"),
+  nachde: song("Nachde Ne Saare", "Baar Baar Dekho"),
+  chashma: song("Kala Chashma", "Baar Baar Dekho"),
+  ranjha: song("Ranjha", "Shershaah"),
+  raataan: song("Raataan Lambiyan", "Shershaah"),
+  kesariya: song("Kesariya", "Brahmāstra"),
+  apna: song("Apna Bana Le", "Bhediya"),
+  tumhiho: song("Tum Hi Ho", "Aashiqui 2"),
+  dilruba: song("Dilruba Dilnasheen", "Rito Riba"),
+  arz: song("Arz Kiya Hai", "Anuv Jain, Coke Studio Bharat"),
+  sama: song("Samajavaragamana", "Ala Vaikunthapurramuloo"),
+  navrai: song("Navrai Majhi", "English Vinglish"),
+  zingaat: song("Zingaat", "Sairat"),
+  genda: song("Genda Phool", "Delhi-6"),
+  mehndi: song("Mehndi Laga Ke Rakhna", "Dilwale Dulhania Le Jayenge"),
+  kabira: song("Kabira", "Yeh Jawaani Hai Deewani"),
+  ilahi: song("Ilahi", "Yeh Jawaani Hai Deewani"),
+  k3g: song("Kabhi Khushi Kabhie Gham", "Kabhi Khushi Kabhie Gham"),
+  bole: song("Bole Chudiyan", "Kabhi Khushi Kabhie Gham"),
+  balam: song("Balam Pichkari", "Yeh Jawaani Hai Deewani"),
+  rang: song("Rang Barse", "Silsila"),
+  lodi: song("Lodi", "Veer-Zaara"),
+  aisa: song("Aisa Des Hai Mera", "Veer-Zaara"),
+  udi: song("Udi Udi Jaye", "Raees"),
+  vaathi: song("Vaathi Coming", "Master"),
+  mutta: song("Mutta Kalakki", "Youth"),
+  nahor: song("Nahor", "Zubeen Garg"),
+  onam: song("Thiruvaavaniraavu", "Jacobinte Swargarajyam"),
+  deva: song("Deva Shree Ganesha", "Agneepath"),
+  govinda: song("Go Go Govinda", "OMG: Oh My God!"),
+  dhaagon: song("Dhaagon Se Baandhaa", "Raksha Bandhan"),
+  chogada: song("Chogada", "Loveyatri"),
+  nagada: song("Nagada Sang Dhol", "Goliyon Ki Raasleela Ram-Leela"),
+  dhaker: song("Dhaker Taley", "Poran Jai Jolia Re"),
+  ghoomar: song("Ghoomar", "Padmaavat"),
+  chhath: song("Pahile Pahil Chhathi Maiya", "Sharda Sinha"),
+  namo: song("Namo Namo", "Kedarnath"),
+  chalisa: song("Shree Hanuman Chalisa", "Hariharan"),
+  ramsiya: song("Ram Siya Ram", "Adipurush"),
+  onkar: song("Ik Onkar", "Rang De Basanti"),
+  kunfaya: song("Kun Faya Kun", "Rockstar"),
+  khwaja: song("Khwaja Mere Khwaja", "Jodhaa Akbar"),
+  aajki: song("Aaj Ki Party", "Bajrangi Bhaijaan"),
+  party: song("Abhi Toh Party Shuru Hui Hai", "Khoobsurat"),
+  pathaan: song("Jhoome Jo Pathaan", "Pathaan"),
+  bday: song("Happy B'day", "ABCD 2"),
+  bum: song("Bum Bum Bole", "Taare Zameen Par"),
+  maa: song("Maa", "Taare Zameen Par"),
+  papa: song("Papa Meri Jaan", "Animal"),
+  badal: song("Badal Pe Paon Hain", "Chak De! India"),
+  patakha: song("Patakha Guddi", "Highway"),
+  chakde: song("Chak De! India", "Chak De! India"),
+  dosti: song("Yeh Dosti Hum Nahi Todenge", "Sholay"),
+  ghar: song("Yeh Tera Ghar Yeh Mera Ghar", "Saath Saath"),
+  salaam: song("Maa Tujhe Salaam", "A. R. Rahman, Vande Mataram"),
+  mitti: song("Teri Mitti", "Kesari"),
+} satisfies Record<string, Song>;
 export type SongId = keyof typeof SONGS;
 
 /** The tune, then the song the card comes with ("-" for none), then others worth offering. */
@@ -119,19 +118,13 @@ const OCCASION: Record<string, Line> = {
   "annual-day": "pop bum badal", "freshers-party": "party party chashma", "bon-voyage": "lofi ilahi kabira", "house-party": "party party chashma gallan", "office-party": "lounge gallan party", picnic: "pop dosti ilahi",
 };
 
-export type Sounds = { music: Music; song?: Tube; songs: Tube[] };
+export type Sounds = { music: Music; songs: Song[] };
 function read(line: Line): Sounds {
   const [music, ...songs] = line.split(" ");
   const list = songs.filter((s) => s !== "-").map((s) => SONGS[s as SongId]);
-  return { music: music as Music, ...(songs[0] !== "-" && { song: list[0] }), songs: list };
+  return { music: music as Music, songs: list };
 }
 export const soundsOfDesign = (id: string): Sounds | undefined => (Object.hasOwn(DESIGN, id) ? read(DESIGN[id]) : undefined);
 /** `first` is the template made for the occasion, which speaks for it unless the occasion has its own line. */
 export const soundsOfOccasion = (id: string, first: string): Sounds => read(OCCASION[id] ?? DESIGN[first]);
 
-/** The id inside any YouTube address, or null. */
-export function tubeId(text: string): string | null {
-  const s = text.trim();
-  const m = s.match(/^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i);
-  return m?.[1] ?? null;
-}

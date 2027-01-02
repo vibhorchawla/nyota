@@ -98,16 +98,12 @@ export class Player {
     this.tell();
   }
   /** Break the seal: must be called from a tap so the browser allows sound. */
-  open(late = 0) {
+  open() {
     if (!this.film || this.opened) return;
     this.opened = true;
     this.told = 0;
-    this.t = this.film.timeline.hold + late;
+    this.t = this.film.timeline.hold;
     this.play();
-  }
-  /** Ask for sound inside a tap, when the card itself will open a moment later. */
-  unlock() {
-    void (this.ac ??= new AudioContext()).resume();
   }
   replay() {
     this.t = 0;

@@ -20,19 +20,19 @@ export default function Steps() {
   return (
     <ol className="steps">
       <li>
-        <div className="step-words"><h3>You pick a card</h3><p>Fill in one short form. Photos are optional, and photos of the venue turn into a 3D flight.</p></div>
+        <div className="step-words"><h3>Fill in your details</h3><p>Names, date, place and photos if you like. Then pick the song it opens with.</p></div>
         <figure className="quote tilts">
           <blockquote>{text.title}</blockquote>
           <figcaption><span>{SAMPLE.name}</span><span>{text.date}</span><span>{text.venue}</span></figcaption>
         </figure>
       </li>
       <li>
-        <div className="step-words"><h3>You approve the plan</h3><p>Every scene as a still, in order, so you can change it before it&apos;s made.</p></div>
+        <div className="step-words"><h3>Check every scene</h3><p>Change anything you like, then watch the finished video with its music.</p></div>
         <Storyboard card={SAMPLE.card} only={4} />
       </li>
       <li>
         <div className="step-words">
-          <h3>They open the film</h3><p>One link for everyone, with each guest&apos;s name on it. Or an MP4 for WhatsApp and Reels.</p>
+          <h3>Send it</h3><p>One link for everyone, with each guest&apos;s name on it. Or an MP4 for WhatsApp and Reels.</p>
           <Link className="btn line" href={`/demo/${SAMPLE.id}`}>Open it as a guest</Link>
         </div>
         <div className="film-box tilts" ref={box}>

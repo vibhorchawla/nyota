@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import type { Card } from "@/lib/card";
 import { loudness } from "@/lib/audio/hook";
 import { addSong, cutSong, openSong, originalOf } from "@/lib/media";
-import { clock } from "@/lib/tube";
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 const BARS = 120;
 const explain = (e: unknown) => (e instanceof Error && !/fetch|JSON|network/i.test(e.message) ? e.message : "That didn't work. Please try again.");
 
 /** The maker's own recording: we find its best part, and they can move it. */
-export default function OwnMusic({ card, set, onHear }: { card: Card; set: (patch: Partial<Card>) => void; onHear?: () => void }) {
+export default function OwnMusic({ card, set, onHear, onWith }: { card: Card; set: (patch: Partial<Card>) => void; onHear?: () => void; onWith?: () => void }) {
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const [shape, setShape] = useState<{ bars: number[]; long: number; of: string } | null>(null);
@@ -48,17 +49,18 @@ export default function OwnMusic({ card, set, onHear }: { card: Card; set: (patc
   const listen = () => {
     const a = audio.current!;
     if (playing) return a.pause();
+    onHear?.();
     a.currentTime = Math.max(0, (card.songAt ?? 0) - 2);
     void a.play().catch(() => setProblem("Your browser couldn't play that recording."));
   };
   return (
     <div className="own">
-      <label className="btn line small">
+      <label className={`btn ${song ? "line small" : "rani"}`}>
         <input className="sr" type="file" accept="audio/*,.mp3,.m4a,.wav" disabled={!!busy} onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (f) void job("Finding the best part", () => addSong(f));
-        }} />{busy ? `${busy}…` : song ? "Choose another file" : "Upload your music"}
+        }} />{busy ? `${busy}…` : song ? "Change song" : "Choose a song"}
       </label>
       {song && <>
         <p><b>{card.songName || "Your music"}</b></p>
@@ -73,12 +75,13 @@ export default function OwnMusic({ card, set, onHear }: { card: Card; set: (patc
         <p className="note">The main line begins at <b>{clock(value)}</b> and lands as the names appear. Slide to move it.</p>
         <div className="row">
           <button type="button" className="btn line small" disabled={!!busy} onClick={listen}>{playing ? "Stop" : "Hear the main line"}</button>
-          {onHear && <button type="button" className="btn line small" disabled={!!busy} onClick={() => { audio.current?.pause(); onHear(); }}>Play it with the card</button>}
+          {onWith && <button type="button" className="btn line small" disabled={!!busy} onClick={() => { audio.current?.pause(); onWith(); }}>Play it with the card</button>}
         </div>
+        <button type="button" className="drop-song" disabled={!!busy} onClick={() => { audio.current?.pause(); set({ song: undefined, songAt: undefined, songName: undefined }); }}>Remove this song</button>
         <audio ref={audio} src={song} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
       </>}
       {problem && <p className="problem" role="alert">{problem}</p>}
-      <p className="note">MP3, M4A or WAV. A minute of it goes into the card and the MP4. Please use music you have the right to share.</p>
+      <p className="note">MP3, M4A or WAV. Please use music you have the right to share.</p>
     </div>
   );
 }

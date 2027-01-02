@@ -36,5 +36,5 @@ export function make(id: string, name: string, group: Group, occasion: string, t
   const text: Card["text"] = {
     kicker: "", subtitle: "", message: "", date: "", time: "", venue: "", address: "", signoff: "", monogram: monogramOf(words.title), ...words,
   };
-  return { id, name, group, tags, ...own, card: { v: 1, template: id, occasion, format: "9:16", ...rest, music: sounds.music, ...(sounds.song && { tube: sounds.song }), journey: { note, date, shows, first }, moment, seed: [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7), palette, text, events, rsvp, photos: [], place: [], backdrop: cover } };
+  return { id, name, group, tags, ...own, card: { v: 1, template: id, occasion, format: "9:16", ...rest, music: sounds.music, journey: { note, date, shows, first }, moment, seed: [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7), palette, text, events, rsvp, photos: [], place: [], backdrop: cover } };
 }

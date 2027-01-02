@@ -1,26 +1,28 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { lightCard, MOMENTS, MAX_PHOTOS, TEXT_LIMITS, type Card, type PlaceShot } from "@/lib/card";
+import { lightCard, MAX_PHOTOS, TEXT_LIMITS, type Card, type PlaceShot } from "@/lib/card";
 import { revise } from "@/lib/composer";
 import { fill, nameFor, type Facts } from "@/lib/fill";
 import { shrinkImage } from "@/lib/media";
-import { loadDraft } from "@/lib/mine";
-import { tuneUrl } from "@/lib/audio/music";
+import { loadDraft, saveDraft, savePreview } from "@/lib/mine";
+import type { Player } from "@/lib/player";
+import { TUNE_NAMES } from "@/lib/sounds";
 import { dressed, festivalById } from "@/lib/festivals";
 import { templateById, type Template } from "@/lib/templates";
 import { WAYS } from "@/lib/ways";
 import Finder, { FIRST } from "./Finder";
 import Logo from "./Logo";
+import Screening from "./Screening";
+import SendPanel from "./SendPanel";
 import SoundPicker from "./SoundPicker";
 import Storyboard from "./Storyboard";
-import Studio from "./Studio";
+import Studio, { type Owner } from "./Studio";
 import Thumb from "./Thumb";
-import { MomentLoop } from "./Flight";
 import VenuePhotos from "./VenuePhotos";
 
-type Step = "template" | "details" | "plan" | "studio";
-const STEPS: [Step, string][] = [["template", "Card"], ["details", "Details"], ["plan", "Plan"], ["studio", "Studio"]];
+type Step = "template" | "details" | "song" | "plan" | "send" | "studio";
+const STEPS: [Step, string][] = [["template", "Card"], ["details", "Details"], ["song", "Song"], ["plan", "Check"], ["send", "Send"]];
 const BLANK: Facts = { about: "", names: "", date: "", time: "", venue: "", address: "" };
 const BOXES: [keyof Facts, string, string][] = [
   ["names", "Names", "Priya and Rohan"], ["date", "Date", "14 February 2027"], ["time", "Time", "7 pm onwards"], ["venue", "Venue", "Taj Lawns"], ["address", "Area or city", "Banjara Hills, Hyderabad"],
@@ -41,7 +43,10 @@ export default function Start() {
   const [template, setTemplate] = useState<Template | null>(null);
   const [place, setPlace] = useState<PlaceShot[]>([]);
   const [sound, setSound] = useState<Partial<Card>>({});
-  const heard = useRef<HTMLAudioElement>(null);
+  const [owner, setOwner] = useState<Owner>(null);
+  /** The details the card was last made from: words changed since by asking are kept until these change. */
+  const from = useRef<Facts | null>(null);
+  const film = useRef<Player | null>(null);
   const [card, setCard] = useState<Card | null>(null);
   const [past, setPast] = useState<Card[]>([]);
   const [ask, setAsk] = useState("");
@@ -53,7 +58,6 @@ export default function Start() {
 
   const go = (s: Step) => {
     setStep(s);
-    heard.current?.pause();
     setProblem("");
     scrollTo({ top: 0, behavior: "instant" });
     setTimeout(() => top.current?.focus({ preventScroll: true }));
@@ -74,18 +78,28 @@ export default function Start() {
     return () => clearTimeout(id);
   }, []);
 
-  if (step === "studio" && card) return <Studio first={card} />;
+  if (step === "studio" && card) return <Studio first={card} had={owner} />;
 
   const put = (k: keyof Facts, v: string) => setFacts((f) => ({ ...f, [k]: v }));
   const use = (t: Template) => {
+    // the words and photos stay; only the design and its music start again
     setTemplate(t);
     setSound({});
+    setCard(null);
+    setPast([]);
+    setOwner(null);
     go("details");
   };
-  const choose = (c: Card) => {
+  /** The card from everything filled in so far, keeping any look that was asked for since. */
+  const build = (): Card => {
+    const made = fill(template!, facts, photos, template!.card.rsvp ? place : []);
+    return card ? { ...card, text: from.current === facts ? card.text : made.text, photos, place: made.place, ...sound } : { ...made, ...sound };
+  };
+  const check = () => {
+    const c = build();
+    from.current = facts;
     setCard(c);
-    setPast([]);
-    setNote("");
+    saveDraft(c);
     go("plan");
   };
   const change = async (say: string) => {
@@ -102,8 +116,11 @@ export default function Start() {
       next = r.card;
       word = r.changed.length ? `Updated: ${r.changed.join(", ")}.` : "We couldn't match that to a change. Try naming a colour, a place or a material.";
     }
+    // a song picked by hand stays, unless the words were about the music
+    const music = /music|song|tune|sound/i.test(say) ? next.music : sound.music ?? next.music;
+    if (sound.music) setSound((s) => ({ ...s, music }));
     setPast((p) => [...p, card]);
-    setCard({ ...next, photos: card.photos, place: card.place, song: card.song, songAt: card.songAt, songName: card.songName, ...(card.tube?.opens && { tube: card.tube }) });
+    setCard({ ...next, photos: card.photos, place: card.place, song: card.song, songAt: card.songAt, songName: card.songName, music });
     setNote(word);
     setAsk("");
     setBusy("");
@@ -123,10 +140,21 @@ export default function Start() {
     e.preventDefault();
     if (!template) return;
     if (nameFor(template).needed && !facts.names.trim()) return setProblem("Add the name first, so your card doesn't go out with ours.");
-    choose({ ...fill(template, facts, photos, template.card.rsvp ? place : []), ...sound });
+    setCard(build());
+    from.current = facts;
+    go("song");
   };
   const at = STEPS.findIndex(([s]) => s === step);
-  const dressedUp = template && { ...template.card, ...sound };
+  const dressedUp = card ? { ...card, ...sound } : template && { ...template.card, ...sound };
+  const playing = !dressedUp ? "" : dressedUp.song ? dressedUp.songName || "Your own song" : TUNE_NAMES[dressedUp.music];
+  const mine = step === "song" && card ? card : template?.card;
+  const shown = template && mine && (
+    <div className="chosen">
+      <Thumb key={mine === card ? `mine ${card.seed} ${card.text.title}` : `${template.id} ${template.for ?? ""}`} id={mine === card ? `mine ${card.seed} ${card.text.title}` : template.id} card={mine} width={360} />
+      <p><b>{template.card.occasion}</b>{WAYS[template.card.opener]}</p>
+      <button className="btn line small" onClick={() => go("template")}>Choose another</button>
+    </div>
+  );
   const form = (
     <form className="brief" onSubmit={submit}>
       <div className="boxes">
@@ -171,14 +199,8 @@ export default function Start() {
           <VenuePhotos card={{ ...template.card, text: fill(template, facts, []).text }} place={place} onChange={setPlace} />
         </details>
       )}
-      {template && <details className="extra music" open>
-        <summary><b>Choose the music</b><span>{dressedUp!.song ? `Your own music: ${dressedUp!.songName || "added"}` : dressedUp!.tube?.opens ? `Opens with the main line of ${dressedUp!.tube.title}` : "Opens with our tune. Use a film song or your own music instead."}</span></summary>
-        <SoundPicker key={`${template.id} ${template.for ?? ""}`} card={dressedUp!} set={(p) => { heard.current?.pause(); setSound((s) => ({ ...s, ...p })); }}
-          onHear={() => setTimeout(() => void heard.current?.play().catch(() => {}))} onSong={(on) => { if (on) heard.current?.pause(); }} />
-        {dressedUp!.music !== "none" && <audio ref={heard} src={tuneUrl(dressedUp!.music)} preload="none" />}
-      </details>}
       {problem && <p className="problem" role="alert">{problem}</p>}
-      <button className="btn rani big" disabled={!!busy}>{busy ? `${busy}…` : "Make the plan"}</button>
+      <button className="btn rani big" disabled={!!busy}>{busy ? `${busy}…` : "Next: choose the song"}</button>
     </form>
   );
 
@@ -206,37 +228,61 @@ export default function Start() {
         {step === "details" && template && (
           <>
             <h1 ref={top} tabIndex={-1}>Make it <em>yours</em></h1>
-            <p className="lead">Fill in what you know now. You can change all of it later.</p>
+            <p className="lead">Fill in what you know now. You can change it all later.</p>
             <div className="with">
-              <div className="chosen">
-                <Thumb key={`${template.id} ${template.for ?? ""}`} id={template.id} card={template.card} width={360} />
-                <p><b>{template.card.occasion}</b>{WAYS[template.card.opener]}</p>
-                {template.card.moment !== "none" && <figure className="comes"><MomentLoop card={template.card} /><figcaption><b>{MOMENTS[template.card.moment].name}, in 3D</b>{MOMENTS[template.card.moment].line}.</figcaption></figure>}
-                <button className="btn line small" onClick={() => go("template")}>Choose another</button>
-              </div>
+              {shown}
               {form}
+            </div>
+          </>
+        )}
+        {step === "song" && dressedUp && (
+          <>
+            <h1 ref={top} tabIndex={-1}>Pick the <em>song</em></h1>
+            <p className="lead">It starts when they open your card. Tap one to hear it.</p>
+            <div className="with">
+              {shown}
+              <div className="brief">
+                <SoundPicker card={dressedUp} set={(p) => setSound((s) => ({ ...s, ...p }))} />
+                <div className="onward"><p><small>Your card opens with</small><b>{playing}</b></p><button className="btn rani big" onClick={check}>Next: check your card</button></div>
+              </div>
             </div>
           </>
         )}
         {step === "plan" && card && (
           <div className="plan" data-busy={busy || undefined}>
             <aside>
-              <h1 ref={top} tabIndex={-1}>Here&apos;s <em>the plan</em></h1>
-              <p className="lead">Every scene, in order, before you make it. Approve it, or tell us what to change.</p>
-              <button className="btn rani big" disabled={!!busy} onClick={() => { history.replaceState(null, "", "/studio"); go("studio"); }}>Looks right, make it</button>
-              <form onSubmit={(e) => { e.preventDefault(); void change(ask); }}>
-                <label htmlFor="ask-plan">Ask for changes</label>
-                <textarea id="ask-plan" className="box" rows={3} maxLength={600} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Make it emerald and gold, and use a folded letter for the note" />
-                <button className="btn line small" disabled={!!busy || ask.trim().length < 2}>{busy ? `${busy}…` : "Change the plan"}</button>
-              </form>
+              <h1 ref={top} tabIndex={-1}>Any <em>changes?</em></h1>
+              <p className="lead">This is your card, scene by scene.</p>
+              <button className="btn rani big" disabled={!!busy} onClick={() => { saveDraft(card); go("send"); }}>Looks good, show the video</button>
+              <dl className="facts">
+                <div><dt>Words and photos</dt><dd>{card.text.title}{card.text.date && `, ${card.text.date}`}</dd><dd><button onClick={() => go("details")}>Change</button></dd></div>
+                <div><dt>Song</dt><dd>{playing}</dd><dd><button onClick={() => go("song")}>Change</button></dd></div>
+              </dl>
               <div className="ideas">
                 <button disabled={!!busy} onClick={() => change("Different photos")}>Different photos</button>
-                <button disabled={!!busy} onClick={() => change("Surprise me")}>Surprise me</button>
-                {past.length > 0 && <button disabled={!!busy} onClick={() => { setCard(past[past.length - 1]); setPast(past.slice(0, -1)); setNote("Back to the version before."); }}>Undo</button>}
+                <button disabled={!!busy} onClick={() => change("Surprise me")}>Different look</button>
+                {past.length > 0 && <button disabled={!!busy} onClick={() => { setCard({ ...past[past.length - 1], ...sound }); setPast(past.slice(0, -1)); setNote("Back to the version before."); }}>Undo</button>}
               </div>
+              <form onSubmit={(e) => { e.preventDefault(); void change(ask); }}>
+                <label htmlFor="ask-plan">Or tell us what to change</label>
+                <textarea id="ask-plan" className="box" rows={2} maxLength={600} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Make it emerald and gold" />
+                <button className="btn line small" disabled={!!busy || ask.trim().length < 2}>{busy ? `${busy}…` : "Change it"}</button>
+              </form>
               <p className="said" role="status">{note}</p>
+              <button className="deeper" disabled={!!busy} onClick={() => { history.replaceState(null, "", "/studio"); go("studio"); }}>Open the full editor</button>
             </aside>
             <Storyboard card={card} />
+          </div>
+        )}
+        {step === "send" && card && (
+          <div className="premiere" style={{ "--sky": card.palette.sky[1], "--deep": card.palette.deep } as React.CSSProperties}>
+            <Screening ref={film} card={card} />
+            <div className="ready">
+              <h1 ref={top} tabIndex={-1}>It&apos;s <em>ready</em></h1>
+              <p className="lead">Watch it once with the sound on, then send it.</p>
+              <SendPanel card={card} owner={owner} onOwner={setOwner} onBusy={() => film.current?.pause()} />
+              <div className="again"><button onClick={() => go("plan")}>Make a change</button><button onClick={() => { film.current?.pause(); savePreview(card); window.open("/demo/draft", "_blank"); }}>Try opening it full screen</button></div>
+            </div>
           </div>
         )}
       </main>

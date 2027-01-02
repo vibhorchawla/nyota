@@ -592,7 +592,6 @@ export function compose(prompt: string, seed?: number): { card: Card; note: stri
     // the template's own opening picture suits its occasion, unless another scene was asked for
     backdrop: seed || look || (world && world !== base.world) ? undefined : base.backdrop,
     voice: undefined,
-    tube: look || first !== base.template ? undefined : base.tube,
     seed: seed ?? base.seed,
   };
   // the material follows the day: names in sand need a sea, and a fresh draw may pick another that suits

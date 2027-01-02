@@ -63,7 +63,7 @@ function keepMedia(made: Card, was: Card, asked: string): Card {
     return { ...e, ...(old?.photo && { photo: old.photo }) };
   });
   const cover = was.backdrop && !isPhoto(was.backdrop) ? was.backdrop : made.backdrop ?? (same ? was.backdrop : undefined);
-  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, ...(drop("songs?") ? { song: undefined, songAt: undefined, songName: undefined } : { song: was.song, songAt: was.songAt, songName: was.songName }), tube: drop("songs?") ? undefined : was.tube, backdrop: cover };
+  return { ...made, events, photos: drop("photos?|pictures?") ? [] : was.photos, place: drop("venue (photos?|pictures?|flight)|flight") ? [] : was.place, voice: drop("voice|narration") ? undefined : was.voice, ...(drop("songs?") ? { song: undefined, songAt: undefined, songName: undefined } : { song: was.song, songAt: was.songAt, songName: was.songName }), backdrop: cover };
 }
 /** Show our own wording for network failures and the server's wording for everything else. */
 const explain = (e: unknown, or: string) => (e instanceof Error && e.message && !/fetch|JSON|network/i.test(e.message) ? e.message : or);
@@ -82,9 +82,9 @@ function Chips<T extends string>({ set, value, onPick, label, face }: { set: Rec
 }
 
 /** `first` is a card approved a moment ago; without it the address or the saved draft decides. */
-export default function Studio({ first }: { first?: Card }) {
+export default function Studio({ first, had = null }: { first?: Card; had?: Owner }) {
   const [card, setCard] = useState<Card | null>(null);
-  const [owner, setOwner] = useState<Owner>(null);
+  const [owner, setOwner] = useState<Owner>(had);
   const [can, setCan] = useState<Abilities>({ text: [], image: [], voice: false });
   const [provider, setProvider] = useState("auto");
   const [tab, setTab] = useState<Tab>("Change");
@@ -93,8 +93,6 @@ export default function Studio({ first }: { first?: Card }) {
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const [sound, setSound] = useState(false);
-  /** A song on YouTube is playing in the panel, so the card keeps quiet. */
-  const [song, setSong] = useState(false);
   const [sending, setSending] = useState(false);
   const [scene, setScene] = useState("");
   /** Which picture is being chosen: the cover, or a function by number. */
@@ -444,13 +442,7 @@ export default function Studio({ first }: { first?: Card }) {
 
   const media = (
     <div className="look">
-      <SoundPicker card={card} set={set} staged onHear={(again) => { setSound(true); if (again) player.current?.replay(); else if (!st?.playing) player.current?.play(); }}
-        onSong={(on, time) => {
-          setSong(on);
-          const p = player.current, tl = p?.timeline;
-          // the card starts over with the song, so the maker sees what a guest will
-          if (on && p && tl && card.tube?.opens) { p.seek(tl.scenes[1].start - ((card.tube.at ?? 0) - time)); p.play(); }
-        }} />
+      <SoundPicker card={card} set={set} onHear={() => player.current?.pause()} onWith={() => { setSound(true); player.current?.replay(); }} />
       <fieldset>
         <legend>Spoken message</legend>
         <div className="row">
@@ -483,7 +475,7 @@ export default function Studio({ first }: { first?: Card }) {
       <section className="view" aria-label="Preview" style={{ background: `radial-gradient(circle at 50% 40%, ${card.palette.sky[1]}, ${card.palette.deep})` }}>
         <div className="screen">
           <div className="frame" data-busy={busy || undefined} style={{ "--ratio": size.w / size.h } as React.CSSProperties}>
-            <Stage ref={player} card={card} sound={sound && !song} loop onState={setSt} label={`Preview of ${card.text.title}`} />
+            <Stage ref={player} card={card} sound={sound} loop onState={setSt} label={`Preview of ${card.text.title}`} />
             {busy && <p className="busy" role="status">{busy}…</p>}
           </div>
         </div>

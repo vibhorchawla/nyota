@@ -353,7 +353,7 @@ export function dressed(t: Template, x?: Festival): Template {
     const { sign, about, ask } = own;
     return {
       id: t.id, name: t.name, group: t.group, tags: t.tags, for: x.id, ...(sign && { sign }), ...(about && { about }), ...(ask && { ask }),
-      card: { ...t.card, occasion: x.name, music: sounds.music, tube: sounds.song, rsvp: !["special", "festival"].includes(x.kind) || INVITING.test(words.message ?? ""), events: [], text: { ...t.card.text, ...words, monogram: words.title.includes("&") ? monogramOf(words.title) : Array.from(x.name)[0], ...(x.on && { date: longDate(x.on) }) } },
+      card: { ...t.card, occasion: x.name, music: sounds.music, rsvp: !["special", "festival"].includes(x.kind) || INVITING.test(words.message ?? ""), events: [], text: { ...t.card.text, ...words, monogram: words.title.includes("&") ? monogramOf(words.title) : Array.from(x.name)[0], ...(x.on && { date: longDate(x.on) }) } },
     };
   };
   let made: Template;

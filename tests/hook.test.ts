@@ -3,7 +3,6 @@ import { bestPart, loudness } from "@/lib/audio/hook";
 import { playSound, type Sound } from "@/lib/audio/soundtrack";
 import { restoreCard, sanitizeCard } from "@/lib/card";
 import { timelineOf } from "@/lib/engine/film";
-import { SONGS } from "@/lib/sounds";
 import { TEMPLATES } from "@/lib/templates";
 
 const RATE = 11025;
@@ -66,17 +65,11 @@ describe("the main line and the names", () => {
       }
     }
   });
-  it("leave room for a film song to lead in on every template", () => {
-    for (const tpl of TEMPLATES) { const tl = timelineOf(tpl.card); expect(tl.scenes[1].start - tl.hold).toBeLessThan(7); }
-  });
-  it("film songs say where the line begins only in sensible places", () => {
-    for (const s of Object.values(SONGS)) if (s.at !== undefined) { expect(s.at).toBeGreaterThan(4); expect(s.at).toBeLessThan(180); }
-  });
   it("survive saving, and nothing else gets through", () => {
-    const base = TEMPLATES[0].card, id = "abcdefghijk", song = "data:audio/mp4;base64,AAAA";
-    const back = restoreCard(JSON.parse(JSON.stringify({ ...base, song, songAt: 6.5, songName: "Ours", tube: { id, title: "T", from: "F", at: 49.4, opens: true } })), base);
-    expect([back.songAt, back.songName, back.tube]).toEqual([6.5, "Ours", { id, title: "T", from: "F", at: 49.4, opens: true }]);
-    const bad = sanitizeCard({ ...base, song: undefined, songAt: 5, songName: "x", tube: { id, title: "T", from: "F", at: "9", opens: "yes" } }, base);
-    expect([bad.songAt, bad.songName, bad.tube]).toEqual([undefined, undefined, { id, title: "T", from: "F" }]);
+    const base = TEMPLATES[0].card, song = "data:audio/mp4;base64,AAAA";
+    const back = restoreCard(JSON.parse(JSON.stringify({ ...base, song, songAt: 6.5, songName: "Ours" })), base);
+    expect([back.songAt, back.songName]).toEqual([6.5, "Ours"]);
+    const bad = sanitizeCard({ ...base, song: undefined, songAt: 5, songName: "x" }, base);
+    expect([bad.songAt, bad.songName]).toEqual([undefined, undefined]);
   });
 });

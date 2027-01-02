@@ -213,8 +213,6 @@ export const MUSIC = {
   none: "no music at all",
 } as const;
 
-/** A video on YouTube: its id, the song, the film or artist, the second its main line begins, and whether the card opens with it. */
-export type Tube = { id: string; title: string; from: string; at?: number; opens?: boolean };
 
 export const FORMATS = {
   "9:16": { w: 1080, h: 1920, label: "Story", use: "WhatsApp, Reels, Status" },
@@ -357,8 +355,6 @@ export type Card = {
   /** Seconds into `song` where its main line begins, which lands as the names appear. */
   songAt?: number;
   songName?: string;
-  /** A song on YouTube that guests can play from the card, in YouTube's own player. */
-  tube?: Tube;
 };
 
 export type TextKey = keyof Card["text"];
@@ -498,14 +494,6 @@ function places(list: unknown[]): PlaceShot[] {
 }
 
 const seconds = (v: unknown, max: number) => (typeof v === "number" && v >= 0 && v <= max ? v : undefined);
-/** Only the shape YouTube gives its videos gets through, so the player can't be pointed anywhere else. */
-function tube(v: unknown): Tube | undefined {
-  const x = obj(v);
-  if (typeof x.id !== "string" || !/^[\w-]{11}$/.test(x.id)) return undefined;
-  const at = seconds(x.at, 3600);
-  return { id: x.id, title: str(x.title, 80) || "Our song", from: str(x.from, 60), ...(at !== undefined && { at }), ...(x.opens === true && { opens: true }) };
-}
-
 export function sanitizeCard(input: unknown, base: Card): Card {
   const c = obj(input);
   const t = obj(c.text);
@@ -558,7 +546,6 @@ export function sanitizeCard(input: unknown, base: Card): Card {
     song,
     songAt: song ? seconds("songAt" in c ? c.songAt : base.songAt, 60) : undefined,
     songName: (song && str(c.songName, 60, base.songName)) || undefined,
-    tube: "tube" in c ? tube(c.tube) : base.tube,
   };
 }
 
@@ -599,4 +586,4 @@ export function monogramOf(title: string): string {
  * missing, so a card never picks up the base card's picture, voice or song. Cards saved
  * before there were designs all had gold lettering.
  */
-export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", place: [], moment: "none", backdrop: undefined, voice: undefined, song: undefined, songAt: undefined, songName: undefined, tube: undefined, ...obj(input) }, base);
+export const restoreCard = (input: unknown, base: Card): Card => sanitizeCard({ design: "gilt", place: [], moment: "none", backdrop: undefined, voice: undefined, song: undefined, songAt: undefined, songName: undefined, ...obj(input) }, base);
